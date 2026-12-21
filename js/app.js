@@ -1,0 +1,166 @@
+{
+const $ = id => document.getElementById(id), fmt = (v, d = 0) => v == null || !isFinite(v) ? "–" : v.toLocaleString("es-MX", { minimumFractionDigits: d, maximumFractionDigits: d });
+const esc = t => String(t).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+const VARS = ["Edad media", "Comorbilidades", "Severidad", "Alta severidad", "Defunción"];
+const C9 = ["#fbe08f", "#fbc065", "#f79a50", "#ec7450", "#d5505a", "#b13768", "#862a70", "#5a1f69", "#2c1150"];
+const colP = (p, k) => p ? C9[k < 2 ? 0 : Math.round((p - 1) * 8 / (k - 1))] : null;
+const AZ = ["#d3e6f0", "#9ecae1", "#5da5cf", "#2874ad", "#0e3f73"];
+const leer = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, guardar = (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } };
+const barras = (el, filas, { log, dec = 0, suf = "", col } = {}) => { const M = Math.max(...filas.map(f => f[1])), t = v => v <= 0 ? 0 : log ? Math.log10(v + 1) / Math.log10(M + 1) : v / M; $(el).innerHTML = filas.map(f => `<div class="bar"><span>${esc(f[0])}</span><div><i style="width:${(t(f[1]) * 70).toFixed(1)}%${f[3] || col ? ";background:" + (f[3] || col) : ""}"></i><em>${fmt(f[1], dec)}${suf}</em></div>${f[2] ? `<small>${esc(f[2])}</small>` : ""}</div>`).join(""); };
+const segm = (id, ops, fn) => { $(id).innerHTML = ops.map((o, i) => `<button aria-pressed="${!i}" data-v="${o[0]}">${o[1]}</button>`).join(""); $(id).onclick = e => { const b = e.target.closest("button"); if (!b) return; [...$(id).children].forEach(x => x.setAttribute("aria-pressed", x === b)); fn(b.dataset.v); }; };
+const calor = (cargas, cols, max = .9) => `<table class="calor"><tr><th></th>${cols.map(c => `<th>${c}</th>`).join("")}</tr>${cargas.map((r, i) => `<tr><th>PC${i + 1}</th>${r.map(v => { const a = Math.min(1, Math.abs(v) / max); return `<td style="background:${Math.abs(v) < .005 ? "#eef1f3" : v > 0 ? `rgb(${255 - 30 * a | 0},${250 - 130 * a | 0},${225 - 150 * a | 0})` : `rgb(${235 - 125 * a | 0},${244 - 70 * a | 0},${250 - 20 * a | 0})`}">${Math.abs(v) < .005 ? "0.00" : v.toFixed(2)}</td>`; }).join("")}</tr>`).join("")}</table>`;
+const copiar = (t, el) => navigator.clipboard.writeText(t).then(() => { $(el).textContent = "Copiado"; }, () => { $(el).textContent = "El navegador no permitió copiar"; }).then(() => setTimeout(() => { $(el).textContent = ""; }, 3000));
+
+// ---------- análisis del artículo ----------
+const ids = MUN.x.map((x, i) => x ? i : -1).filter(i => i >= 0);
+const filaBase = i => ({ i, casos: MUN.casos[i], def: MUN.def[i], x: MUN.x[i] });
+const pca = Modelo.pca(ids.map(i => MUN.x[i])), limpio = ids.filter(i => !MUN.x[i][3]), pca2 = Modelo.pca(limpio.map(i => MUN.x[i]));
+const resA = Modelo.resumir(ids.map(filaBase), ids.map(i => MUN.km[i] - 1), 9);
+resA.tabla.forEach((t, i) => { t.medias[3] = ART.alta[i] / 100; }); // conteos reales de alta severidad, no el promedio truncado
+const leyenda = (tabla, k) => tabla.map(t => `<span><i class="pt" style="background:${colP(t.p, k)}"></i>P${t.p}: ${fmt(t.mun)} mun.</span>`).join("");
+const nombre = i => `${MUN.nom[i]}, ${MUN.ents[MUN.ent[i]]}`;
+const tipBase = i => MUN.x[i] ? [nombre(i), `K-medias: P${MUN.km[i]} · difuso: P${MUN.fr[i]} (${MUN.ur[i].toFixed(2)})`, `Registros: ${fmt(MUN.casos[i])} · defunciones: ${fmt(MUN.def[i])}`, `Edad media: ${MUN.x[i][0]} años`] : [nombre(i), "Sin casos en la base"];
+const tablaPerfiles = (el, T, k) => { $(el).innerHTML = `<thead><tr><th>Perfil</th><th>Municipios</th><th>Registros</th><th>Edad media</th><th>Comorbilidades</th><th>Severidad</th><th>Alta severidad (%)</th><th>Defunciones (%)</th></tr></thead><tbody>${T.map(t => `<tr><td><i class="pt" style="background:${colP(t.p, k)}"></i>P${t.p}</td><td>${fmt(t.mun)}</td><td>${fmt(t.casos)}</td><td>${fmt(t.medias[0], 1)}</td><td>${fmt(t.medias[1], 2)}</td><td>${fmt(t.medias[2], 2)}</td><td>${fmt(100 * t.medias[3], 1)}</td><td>${fmt(t.def, 1)}</td></tr>`).join("")}</tbody>`; };
+
+// ---------- dispersión ----------
+const vigias = [];
+function dispersion(id) {
+  const cv = $(id); let D = null;
+  const pinta = () => {
+    const W = cv.clientWidth; if (!W || !D) return; const H = Math.min(460, W * .78), r = devicePixelRatio || 1, c = cv.getContext("2d"), q = getComputedStyle(document.body);
+    cv.style.height = H + "px"; cv.width = W * r; cv.height = H * r; c.setTransform(r, 0, 0, r, 0, 0);
+    let P = D.pts; const cota = j => { const v = P.map(p => p[j]).sort((a, b) => a - b), n = v.length; let a = D.zoom ? v[n * .005 | 0] : v[0], b = D.zoom ? v[Math.min(n - 1, n * .995 | 0)] : v[n - 1]; const m = (b - a || 1) * .06; return [a - m, b + m]; };
+    const [x0, x1] = cota(0), [y0, y1] = cota(1), X = v => 46 + (v - x0) / (x1 - x0) * (W - 60), Y = v => H - 44 - (v - y0) / (y1 - y0) * (H - 58), tinta = q.color;
+    c.font = "13px Segoe UI,system-ui,sans-serif"; c.fillStyle = tinta; c.strokeStyle = tinta; c.lineWidth = 1;
+    const marcas = (a, b) => { const e = 10 ** Math.floor(Math.log10((b - a) / 4)), p = [1, 2, 5, 10].map(m => m * e).find(s => (b - a) / s <= 7), o = []; for (let v = Math.ceil(a / p) * p; v <= b; v += p) o.push(+v.toFixed(6)); return o; };
+    c.globalAlpha = .18; marcas(x0, x1).forEach(v => { c.beginPath(); c.moveTo(X(v), 14); c.lineTo(X(v), H - 44); c.stroke(); }); marcas(y0, y1).forEach(v => { c.beginPath(); c.moveTo(46, Y(v)); c.lineTo(W - 14, Y(v)); c.stroke(); }); c.globalAlpha = 1;
+    c.textAlign = "center"; marcas(x0, x1).forEach(v => c.fillText(v, X(v), H - 26)); c.fillText(`PC1 (${D.varz[0].toFixed(1)} %)`, W / 2, H - 6); c.textAlign = "right"; marcas(y0, y1).forEach(v => c.fillText(v, 40, Y(v) + 4)); c.save(); c.translate(11, H / 2); c.rotate(-Math.PI / 2); c.textAlign = "center"; c.fillText(`PC2 (${D.varz[1].toFixed(1)} %)`, 0, 0); c.restore();
+    P.forEach((p, i) => { if (p[0] < x0 || p[0] > x1 || p[1] < y0 || p[1] > y1) return; c.beginPath(); c.arc(X(p[0]), Y(p[1]), D.grande?.has(i) ? 6 : 3.2, 0, 7); c.fillStyle = D.col(i); c.fill(); c.lineWidth = .7; c.globalAlpha = .5; c.strokeStyle = tinta; c.stroke(); c.globalAlpha = 1; });
+  };
+  const ro = new ResizeObserver(pinta); ro.observe(cv.parentElement); vigias.push(ro, pinta);
+  return d => { D = d; pinta(); };
+}
+const dispA = dispersion("disp"), varA = pca.varianza, extremos = new Set(ids.map((m, i) => MUN.x[m][3] ? i : -1));
+const verA = z => { dispA({ pts: pca.puntos, varz: varA, col: i => colP(MUN.km[ids[i]], 9), zoom: z === "z", grande: extremos }); $("dispN").textContent = z === "z" ? "Sin el 1 % de los valores extremos. Color: perfil de K-medias." : "Los dos puntos aislados a la derecha son San Antonio Acutla y Santa María Yalina, con un caso cada uno. Color: perfil de K-medias."; };
+segm("segDisp", [["t", "Todos los municipios"], ["z", "Ampliar la zona central"]], verA); verA("t");
+
+// ---------- inicio, datos y modelo ----------
+const mapaI = Mapa.crear($("mapaInicio"), { color: i => colP(MUN.km[i], 9), tip: tipBase });
+$("leyInicio").innerHTML = leyenda(resA.tabla, 9);
+$("cargasInicio").innerHTML = `<h3>PC1 con los 2,450 municipios</h3><div class="scroll">${calor([pca.cargas[0]], VARS)}</div><h3 style="margin-top:20px">PC1 sin esos dos municipios</h3><div class="scroll">${calor([pca2.cargas[0]], VARS)}</div>`;
+barras("poblaciones", ART.poblaciones, { log: true });
+barras("noCero", VARS.map((v, j) => { const n = ids.filter(i => MUN.x[i][j]).length; return [v, n, "", n < 3 ? "var(--rojo)" : ""]; }));
+const verH = j => { j = +j; const v = ids.map(i => MUN.x[i][j]), g = {}; v.forEach(x => { const k = j ? x : Math.floor(x / 5) * 5; g[k] = (g[k] || 0) + 1; }); barras("hist", Object.keys(g).map(Number).sort((a, b) => a - b).map(k => [j ? String(k) : `${k} a ${k + 4} años`, g[k]])); $("histN").textContent = `Media ${fmt(pca.mu[j], j > 2 ? 4 : 2)}, desviación ${fmt(pca.de[j], j > 2 ? 4 : 2)}. ${j ? "Solo hay enteros porque los promedios se truncaron." : ""}`; };
+segm("segHist", VARS.map((v, i) => [i, v]), verH); verH(0);
+const verExp = (p, q, n) => { barras("prev", p, { dec: 1, suf: " %" }); barras("pares", q); barras("ncom", n.map((v, i) => [`${i}`, v]), { log: true }); }; verExp(ART.prev, ART.pares, ART.ncom);
+$("dic").innerHTML = "<tr><th>Variable</th><th>Columnas de la DGE</th><th>Cálculo</th></tr>" + ART.dic.map(f => `<tr><td><b>${f[0]}</b></td><td>${f[1].replace(/, /g, ", <wbr>")}</td><td>${f[2]}</td></tr>`).join("");
+$("cargas").innerHTML = calor(pca.cargas, VARS); barras("varianza", pca.varianza.map((v, i) => ["PC" + (i + 1), v]), { dec: 1, suf: " %" });
+const COLK = ["K", "Silueta", "Davies–Bouldin", "Calinski–Harabasz", "Inercia", "Estabilidad"];
+const tablaK = (el, F, m = 9) => { $(el).innerHTML = `<tr>${COLK.map(c => `<th>${c}</th>`).join("")}</tr>` + F.map(f => `<tr${f[0] === m ? ' style="font-weight:700"' : ""}><td>${f[0]}</td><td>${fmt(f[1], 3)}</td><td>${fmt(f[2], 3)}</td><td>${fmt(f[3])}</td><td>${fmt(f[4])}</td><td>${fmt(f[5], 2)}</td></tr>`).join(""); };
+tablaK("tablaK", ART.K);
+let ik = 5; const pintaK = () => {
+  const cv = $("grafK"), W = cv.clientWidth; if (!W) return; const H = Math.min(330, W * .62), r = devicePixelRatio || 1, c = cv.getContext("2d"), v = ART.K.map(f => f[ik]), M = Math.max(...v) * 1.12, t = getComputedStyle(document.body).color; cv.style.height = H + "px"; cv.width = W * r; cv.height = H * r; c.setTransform(r, 0, 0, r, 0, 0);
+  const X = i => 30 + i * (W - 60) / 8, Y = x => H - 34 - x / M * (H - 60); c.strokeStyle = "#2f7fb0"; c.lineWidth = 3; c.beginPath(); v.forEach((x, i) => c[i ? "lineTo" : "moveTo"](X(i), Y(x))); c.stroke(); c.textAlign = "center";
+  v.forEach((x, i) => { const n = ART.K[i][0] === 9; c.fillStyle = n ? "#d8343c" : "#2f7fb0"; c.beginPath(); c.arc(X(i), Y(x), n ? 8 : 5, 0, 7); c.fill(); c.fillStyle = t; c.font = (n ? "700 " : "") + (W < 420 ? 11 : 13) + "px Segoe UI,system-ui,sans-serif"; c.fillText(fmt(x, ik < 3 || ik === 5 ? 2 : 0), X(i), Y(x) + (i < 8 && v[i + 1] > x * 1.3 ? 24 : -13)); c.fillText("K=" + ART.K[i][0], X(i), H - 10); });
+}; { const ro = new ResizeObserver(pintaK); ro.observe($("grafK").parentElement); vigias.push(ro, pintaK); }
+segm("segK", [[5, "Estabilidad"], [1, "Silueta"], [2, "Davies–Bouldin"], [3, "Calinski–Harabasz"]], v => { ik = +v; pintaK(); });
+tablaPerfiles("perfiles", resA.tabla, 9);
+{ const b = new Array(9).fill(0); ids.forEach(i => { b[Math.min(8, Math.floor(MUN.ur[i] * 10) - 1)]++; }); barras("pert", b.map((v, i) => [`0.${i + 1} a ${i === 8 ? "1.0" : "0." + (i + 2)}`, v])); }
+{ const M = Array.from({ length: 9 }, () => new Array(9).fill(0)); ids.forEach(i => { M[MUN.km[i] - 1][MUN.fr[i] - 1]++; }); $("cruce").innerHTML = `<table class="calor"><tr><th></th>${M.map((_, j) => `<th>D${j + 1}</th>`).join("")}</tr>${M.map((f, i) => { const s = f.reduce((a, b) => a + b, 0); return `<tr><th>P${i + 1}</th>${f.map(v => { const a = v / s; return `<td style="background:rgb(${240 - 180 * a | 0},${245 - 115 * a | 0},${248 - 70 * a | 0});color:${a > .6 ? "#fff" : "#12293d"}">${v || ""}</td>`; }).join("")}</tr>`; }).join("")}</table>`; }
+
+// ---------- mapa ----------
+let capa = "km", lab = null;
+const corte = (v, c) => c.findIndex(x => v < x) < 0 ? c.length : c.findIndex(x => v < x), CU = [.3, .5, .7, .9], CC = [30, 100, 1000, 10000];
+const colorG = i => capa === "lab" ? lab && colP(lab.por[i], lab.k) : !MUN.x[i] ? null : capa === "ur" ? AZ[corte(MUN.ur[i], CU)] : capa === "casos" ? AZ[corte(MUN.casos[i], CC)] : colP(MUN[capa][i], 9);
+const tipLab = i => lab && lab.por[i] ? [nombre(i), `Perfil ${lab.por[i]} de ${lab.k} · pertenencia ${lab.u[i].toFixed(2)}`, `Casos: ${fmt(lab.fila[i].casos)} · defunciones: ${fmt(lab.fila[i].def)}`, `Edad ${fmt(lab.fila[i].x[0], 1)} · comorbilidades ${fmt(lab.fila[i].x[1], 2)}`] : [nombre(i), "Fuera del análisis (pocos casos o sin datos)"];
+const mapaG = Mapa.crear($("mapaG"), { color: colorG, tip: i => capa === "lab" ? tipLab(i) : tipBase(i), alto: .6 });
+const cuenta = f => { const n = {}; ids.forEach(i => { n[f(i)] = (n[f(i)] || 0) + 1; }); return n; };
+function verCapa() {
+  mapaG.pintar(); const rangos = (t, f) => { const n = cuenta(f); return t.map((x, j) => `<span><i class="pt" style="background:${AZ[j]}"></i>${x}: ${fmt(n[j] || 0)}</span>`).join(""); };
+  $("leyG").innerHTML = capa === "ur" ? rangos(["Menos de 0.3", "0.3 a 0.5", "0.5 a 0.7", "0.7 a 0.9", "0.9 o más"], i => corte(MUN.ur[i], CU)) : capa === "casos" ? rangos(["Menos de 30", "30 a 99", "100 a 999", "1,000 a 9,999", "10,000 o más"], i => corte(MUN.casos[i], CC)) : capa === "lab" ? leyenda(lab.tabla, lab.k) : leyenda(Object.entries(cuenta(i => MUN[capa][i])).map(([p, mun]) => ({ p: +p, mun })), 9);
+  verEnt();
+}
+function verEnt() {
+  const s = $("entidad").value, e = s === "" ? -1 : +s, cual = capa === "fr" ? "fr" : "km", por = capa === "lab" ? lab.por : MUN[cual], k = capa === "lab" ? lab.k : 9, n = new Array(k).fill(0);
+  por.forEach((p, i) => { if (p && (e < 0 || MUN.ent[i] === e)) n[p - 1]++; });
+  $("titEnt").textContent = `Municipios por perfil en ${e < 0 ? "todo el país" : MUN.ents[e]} (${capa === "lab" ? "laboratorio" : cual === "fr" ? "Fuzzy C-Means" : "K-medias"})`; barras("porEnt", n.map((v, i) => ["P" + (i + 1), v, "", colP(i + 1, k)]));
+}
+$("entidad").innerHTML += MUN.ents.map((e, i) => [e, i]).sort((a, b) => a[0].localeCompare(b[0], "es")).map(([e, i]) => `<option value="${i}">${esc(e)}</option>`).join("");
+$("munis").innerHTML = MUN.nom.map((_, i) => `<option value="${esc(nombre(i))}">`).join("");
+const indNom = new Map(MUN.nom.map((_, i) => [nombre(i).toLowerCase(), i]));
+$("capa").onchange = e => { capa = e.target.value; verCapa(); };
+$("entidad").onchange = e => { e.target.value === "" ? mapaG.todo() : mapaG.estado(+e.target.value); verEnt(); };
+$("busca").oninput = e => { const i = indNom.get(e.target.value.trim().toLowerCase()); if (i !== undefined) mapaG.municipio(i); };
+verCapa();
+
+// ---------- laboratorio ----------
+const porCve = new Map(MUN.cve.map((c, i) => [c, i])); let r1 = null;
+function csv(t) {
+  t = t.replace(/^\uFEFF/, ""); const c1 = t.slice(0, t.indexOf("\n") < 0 ? undefined : t.indexOf("\n")), sep = [",", ";", "\t"].sort((a, b) => c1.split(b).length - c1.split(a).length)[0], F = []; let f = [], v = "", q = false;
+  for (let i = 0; i <= t.length; i++) { const c = t[i]; if (q) { if (c === undefined) q = false; else if (c === '"') { if (t[i + 1] === '"') { v += '"'; i++; } else q = false; continue; } else { v += c; continue; } } if (c === '"') q = true; else if (c === sep || c === "\n" || c === undefined) { f.push(v.trim()); v = ""; if (c !== sep) { if (f.some(x => x)) F.push(f); f = []; } } else v += c; }
+  const h = F.shift()?.map(x => x.toLowerCase()) || []; return { h, filas: F.map(r => Object.fromEntries(h.map((k, i) => [k, r[i]]))) };
+}
+const NEC = ["cvegeo", "total_casos", "total_defunciones", "edad_media", "n_comorb_media", "severidad_media", "p_alta_severidad", "p_defuncion"];
+function cargar(nom, txt) {
+  const { h, filas } = csv(txt), tiene = (...k) => k.every(x => h.includes(x)), num = v => { const n = Number(v); if (v === "" || v == null || !isFinite(n)) throw Error(`hay un valor no numérico («${v ?? ""}»); usa punto decimal`); return n; };
+  if (!filas.length) throw Error("está vacío o no tiene encabezados");
+  if (tiene("cvegeo", "edad_media")) {
+    const falta = NEC.filter(k => !h.includes(k)); if (falta.length) throw Error("faltan las columnas " + falta.join(", "));
+    const vis = new Set(); let fuera = 0; const R = []; filas.forEach(f => { const c = f.cvegeo.padStart(5, "0"), i = porCve.get(c); if (i === undefined) { fuera++; return; } if (vis.has(i)) throw Error(`el municipio ${c} está repetido`); vis.add(i); R.push({ i, casos: num(f.total_casos), def: num(f.total_defunciones), x: NEC.slice(3).map(k => num(f[k])) }); });
+    if (R.length < 10) throw Error("tiene menos de 10 municipios reconocibles"); r1 = R; if (!$("labF").querySelector("[value=r]")) $("labF").add(new Option("Consulta SQL (r1)", "r")); $("labF").value = "r";
+    const ent = R.every(r => r.x.every(v => Number.isInteger(v))); return `r1: ${fmt(R.length)} municipios y ${fmt(R.reduce((s, r) => s + r.casos, 0))} casos${fuera ? `; ${fuera} claves sin contorno en el mapa` : ""}${ent ? ". Atención: todos los promedios son enteros, siguen truncados" : ""}`;
+  }
+  if (tiene("poblacion", "n")) {
+    const cols = h.filter(k => filas.some(f => f[k])); $("r0t").innerHTML = `<tr>${cols.map(c => `<th>${esc(c)}</th>`).join("")}</tr>` + filas.map(f => `<tr>${cols.map((c, j) => `<td>${j ? fmt(num(f[c]), c === "n" || c.startsWith("n_") ? 0 : 2) : esc(f[c])}</td>`).join("")}</tr>`).join("");
+    $("r0n").textContent = [14732296, 2759677, 58497].map(o => { const m = filas.map(f => [f.poblacion, +f.n]).sort((a, b) => Math.abs(a[1] - o) - Math.abs(b[1] - o))[0]; return `${fmt(o)}: ${m[1] === o ? "coincide con" : "lo más cercano es"} «${m[0]}» (${fmt(m[1])}).`; }).join(" "); $("labR0").hidden = false; return `r0: ${filas.length} poblaciones`;
+  }
+  if (tiene("dia", "hta", "n")) {
+    const K = ["hta", "dia", "obes", "tabaco", "asma", "cardio", "renal", "epoc", "inmu"], N = ["Hipertensión", "Diabetes", "Obesidad", "Tabaquismo", "Asma", "Cardiovascular", "Renal", "EPOC", "Inmunosupresión"], nc = new Array(10).fill(0), pv = K.map(() => 0), pr = {}; let T = 0;
+    filas.forEach(f => { const n = num(f.n), s = K.map((k, j) => num(f[k]) ? j : -1).filter(j => j >= 0); T += n; nc[s.length] += n; s.forEach((a, x) => { pv[a] += n; s.slice(x + 1).forEach(b => { const q = N[a] + " + " + N[b].toLowerCase(); pr[q] = (pr[q] || 0) + n; }); }); });
+    verExp(pv.map((v, j) => [N[j], 100 * v / T]).sort((a, b) => b[1] - a[1]), Object.entries(pr).sort((a, b) => b[1] - a[1]).slice(0, 10), nc); $("notaExp").textContent = `Calculado con tu archivo r3: ${fmt(T)} casos confirmados.`; return `r3: ${fmt(T)} casos; la sección Datos ya usa estas prevalencias`;
+  }
+  if (tiene("variable", "valor", "n")) {
+    const m = {}; filas.forEach(f => { const v = num(f.valor), n = num(f.n), o = m[f.variable] ||= [0, 0]; o[0] += n; o[1] += v * n; }); return "r2: medias por paciente: " + [["edad", "edad"], ["n_comorb", "comorbilidades"], ["severidad", "severidad"]].filter(k => m[k[0]]).map(([k, t]) => `${t} ${fmt(m[k][1] / m[k][0], 2)}`).join(", ") + " (el manuscrito dice 59.25, 1.86 y 1.96)";
+  }
+  throw Error("no reconozco sus columnas como r0, r1, r2 o r3");
+}
+async function recibir(fs) { const m = []; for (const f of fs) { try { m.push("✓ " + cargar(f.name, await f.text())); } catch (e) { m.push(`✗ ${f.name}: ${e.message}`); } } $("estadoCsv").replaceChildren(...m.map(t => { const d = document.createElement("div"); d.textContent = t; return d; })); if (m.some(t => t.startsWith("✓ r1"))) calcular(); }
+$("archivos").onchange = e => { recibir([...e.target.files]); e.target.value = ""; };
+$("suelta").ondragover = e => e.preventDefault(); $("suelta").ondrop = e => { e.preventDefault(); recibir([...e.dataTransfer.files]); };
+
+const dispL = dispersion("labD"); let mapaL = null;
+const entre = (id, a, b) => { const v = Math.min(b, Math.max(a, +$(id).value || a)); $(id).value = v; return v; };
+function preparar() {
+  const min = entre("labMin", 1, 100000), F = ($("labF").value === "r" ? r1 : ids.map(filaBase)).filter(f => f.casos >= min); if (F.length < 30) throw Error(`Solo quedan ${F.length} municipios; baja el mínimo de casos.`);
+  return { F, min, A: Modelo.pca(F.map(f => f.x)) };
+}
+const ocupado = (t, fn) => { $("labE").textContent = t; $("labVa").disabled = $("labKs").disabled = true; setTimeout(() => { try { fn(); $("labE").textContent = ""; } catch (e) { $("labE").textContent = e.message; } $("labVa").disabled = $("labKs").disabled = false; }, 40); };
+function calcular() { ocupado("Calculando…", () => {
+  const { F, min, A } = preparar(), k = Math.round(entre("labK", 2, 12)), m = entre("labM", 1.1, 5), km = Modelo.kmedias(A.puntos, k), R = Modelo.resumir(F, km.g, k), I = Modelo.indices(A.puntos, km.g, k), fz = Modelo.fcm(A.puntos, k, m), est = Modelo.estabilidad(A.puntos, k), q = fz.max.slice().sort((a, b) => a - b), med = q[q.length >> 1];
+  lab = { k, tabla: R.tabla, por: new Array(MUN.cve.length).fill(0), u: [], fila: {} }; F.forEach((f, j) => { lab.por[f.i] = R.perfil[j]; lab.u[f.i] = fz.max[j]; lab.fila[f.i] = f; });
+  $("labR").hidden = false; $("labT").textContent = `${k} perfiles con ${fmt(F.length)} municipios de al menos ${fmt(min)} ${min === 1 ? "caso" : "casos"}`;
+  $("labKpi").innerHTML = [[(A.varianza[0] + A.varianza[1]).toFixed(1) + " %", "varianza de PC1 + PC2"], [I.silueta.toFixed(2), "silueta"], [I.db.toFixed(2), "Davies–Bouldin"], [est.toFixed(2), "estabilidad", est < .8], [fz.fpc.toFixed(2), "coeficiente de partición (FPC)"], [med.toFixed(2), "pertenencia mediana"], [Math.min(...R.tabla.map(t => t.mun)), "municipios en el perfil más chico", Math.min(...R.tabla.map(t => t.mun)) < 30]].map(x => `<div class="${x[2] ? "mal" : ""}"><b>${x[0]}</b><span>${x[1]}</span></div>`).join("");
+  const cte = VARS.filter((_, j) => A.constantes[j]); $("labAv").innerHTML = cte.length ? `<div class="aviso"><p><b>${cte.join(" y ")}: sin variación.</b> Valen lo mismo en todos estos municipios, así que no aportan al PCA. En la base actual se debe al truncamiento; con r1 se corrige.</p></div>` : "";
+  dispL({ pts: A.puntos, varz: A.varianza, col: i => colP(R.perfil[i], k), zoom: false }); $("labC").innerHTML = calor(A.cargas.slice(0, 2), VARS); $("labL").innerHTML = leyenda(R.tabla, k); tablaPerfiles("labP", R.tabla, k);
+  mapaL ||= Mapa.crear($("labMapa"), { color: i => lab && colP(lab.por[i], lab.k), tip: tipLab, alto: .72 }); mapaL.pintar();
+  if (!$("capa").querySelector("[value=lab]")) $("capa").add(new Option("Resultado del laboratorio", "lab")); if (capa === "lab") verCapa();
+}); }
+$("labVa").onclick = calcular;
+$("labKs").onclick = () => ocupado("Comparando K de 2 a 10…", () => { const { A } = preparar(), F = []; for (let k = 2; k <= 10; k++) { const g = Modelo.kmedias(A.puntos, k), I = Modelo.indices(A.puntos, g.g, k); F.push([k, I.silueta, I.db, I.ch, g.inercia, Modelo.estabilidad(A.puntos, k)]); } tablaK("labKt", F, 0); $("labKr").hidden = false; });
+$("labTex").onclick = () => copiar("\\begin{tabular}{lrrrrrrr}\n\\toprule\nProfile & Municipalities & Cases & Mean age & Comorb. & Severity & High-sev. (\\%) & Deaths (\\%) \\\\\n\\midrule\n" + lab.tabla.map(t => `P${t.p} & ${t.mun.toLocaleString("en-US")} & ${t.casos.toLocaleString("en-US")} & ${t.medias[0].toFixed(1)} & ${t.medias[1].toFixed(2)} & ${t.medias[2].toFixed(2)} & ${(100 * t.medias[3]).toFixed(1)} & ${t.def.toFixed(1)} \\\\`).join("\n") + "\n\\bottomrule\n\\end{tabular}", "labCo");
+$("labCsv").onclick = () => copiar("cvegeo,perfil,pertenencia_max\n" + MUN.cve.map((c, i) => lab.por[i] ? `${c},${lab.por[i]},${lab.u[i].toFixed(4)}` : null).filter(Boolean).join("\n"), "labCo");
+
+// ---------- figuras y pendientes ----------
+$("figs").innerHTML = ART.figuras.map((f, i) => { const s = `img/figuras/f${String(i + 1).padStart(2, "0")}.jpg`; return `<figure><a href="${s}"><img src="${s}" alt="Figura ${i + 1}: ${f[0]}" loading="lazy"></a><figcaption><b>Figura ${i + 1}. ${f[0]}</b><br><span class="est ${f[1] ? "ok" : "no"}">${f[1] ? "Lista" : "Rehacer"}.</span> ${f[2]}</figcaption></figure>`; }).join("");
+let hechos = new Set(); try { hechos = new Set(JSON.parse(leer("pc19-pendientes", "[]"))); } catch {}
+const avance = () => { const n = ART.pendientes.filter(p => hechos.has(p[0])).length; $("avance").textContent = `${n} de ${ART.pendientes.length} listos, en el orden en que conviene hacerlos.`; };
+$("pend").innerHTML = ART.pendientes.map(p => `<li><label><input type="checkbox" id="p-${p[0]}" ${hechos.has(p[0]) ? "checked" : ""}><span><b>${p[1]}</b><span>${p[2]}</span></span></label></li>`).join("");
+$("pend").onchange = e => { const k = e.target.id.slice(2); e.target.checked ? hechos.add(k) : hechos.delete(k); guardar("pc19-pendientes", JSON.stringify([...hechos])); avance(); }; avance();
+$("cambios").innerHTML = ART.cambios.map(c => `<li style="margin-bottom:10px">${c}</li>`).join("");
+$("sql").textContent = SQL; $("copiaSql").onclick = () => copiar(SQL, "sqlE");
+
+// ---------- navegación ----------
+const ir = () => { const h = location.hash.slice(1), v = $("v-" + h) ? h : "inicio"; document.querySelectorAll("section.v").forEach(s => s.classList.toggle("on", s.id === "v-" + v)); document.querySelectorAll("nav a").forEach(a => a.hash === "#" + v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")); scrollTo(0, 0); if (v === "laboratorio" && !lab) calcular(); };
+addEventListener("hashchange", ir); ir();
+const temaObs = new MutationObserver(() => vigias.forEach(v => typeof v === "function" && v())); temaObs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+}
