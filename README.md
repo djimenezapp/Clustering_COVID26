@@ -26,12 +26,16 @@ Abre `index.html` en el navegador. No necesita servidor, instalación ni conexi�
 2. Obtendrás cuatro CSV: r0, r1, r2 y r3.
 3. Cárgalos en **Laboratorio**. Los archivos se leen en el navegador y no se envían a ningún lado.
 
+## Resultados guardados
+
+La carpeta [`resultados/`](resultados/) tiene los indicadores y el modelo ya calculados. La aplicación los abre directamente; no hay que volver a leer los archivos de la DGE.
+
 ## Estructura
 
 - `js/modelo.js`: PCA, K-medias, Fuzzy C-Means e índices de validez, sin librerías.
 - `js/mapa.js`: mapa municipal en canvas.
 - `js/app.js`: interfaz.
-- `data/`: base municipal nacional, casos confirmados de Oaxaca por municipio, contornos, cifras del artículo y consulta SQL.
+- `data/`: base municipal nacional, resultados que abre la aplicación, contornos, cifras del artículo y consulta SQL.
 
 ## Fuentes
 

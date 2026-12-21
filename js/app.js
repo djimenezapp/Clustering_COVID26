@@ -48,7 +48,7 @@ segm("segDisp", [["t", "Todos los municipios"], ["z", "Ampliar la zona central"]
 const mapaI = Mapa.crear($("mapaInicio"), { color: i => colP(MUN.km[i], 9), tip: tipBase });
 $("leyInicio").innerHTML = leyenda(resA.tabla, 9);
 $("cargasInicio").innerHTML = `<h3>PC1 con los 2,450 municipios</h3><div class="scroll">${calor([pca.cargas[0]], VARS)}</div><h3 style="margin-top:20px">PC1 sin esos dos municipios</h3><div class="scroll">${calor([pca2.cargas[0]], VARS)}</div>`;
-{ const f = OAX.filter(r => r[1] >= 30), a = Modelo.pca(f.map(r => r.slice(3))); $("cargasInicio").innerHTML += `<h3 style="margin-top:20px">PC1 con promedios sin truncar: Oaxaca, ${f.length} municipios</h3><div class="scroll">${calor([a.cargas[0]], VARS)}</div>`; $("varOax").textContent = (a.varianza[0] + a.varianza[1]).toFixed(1) + " %"; }
+{ const f = RES.oaxaca_2020_2022.filter(r => r[1] >= 30), a = Modelo.pca(f.map(r => r.slice(3))); $("cargasInicio").innerHTML += `<h3 style="margin-top:20px">PC1 con promedios sin truncar: Oaxaca, ${f.length} municipios</h3><div class="scroll">${calor([a.cargas[0]], VARS)}</div>`; $("varOax").textContent = (a.varianza[0] + a.varianza[1]).toFixed(1) + " %"; }
 barras("poblaciones", ART.poblaciones, { log: true });
 barras("noCero", VARS.map((v, j) => { const n = ids.filter(i => MUN.x[i][j]).length; return [v, n, "", n < 3 ? "var(--rojo)" : ""]; }));
 const verH = j => { j = +j; const v = ids.map(i => MUN.x[i][j]), g = {}; v.forEach(x => { const k = j ? x : Math.floor(x / 5) * 5; g[k] = (g[k] || 0) + 1; }); barras("hist", Object.keys(g).map(Number).sort((a, b) => a - b).map(k => [j ? String(k) : `${k} a ${k + 4} años`, g[k]])); $("histN").textContent = `Media ${fmt(pca.mu[j], j > 2 ? 4 : 2)}, desviación ${fmt(pca.de[j], j > 2 ? 4 : 2)}. ${j ? "Solo hay enteros porque los promedios se truncaron." : ""}`; };
@@ -96,8 +96,8 @@ verCapa();
 
 // ---------- laboratorio ----------
 const porCve = new Map(MUN.cve.map((c, i) => [c, i])); let r1 = null;
-const filasOax = OAX.map(r => ({ i: porCve.get(r[0]), casos: r[1], def: r[2], x: r.slice(3) })).filter(f => f.i !== undefined);
-const FUENTES = { o: () => filasOax, b: () => ids.map(filaBase), r: () => r1 };
+const filasRes = d => RES[d].map(r => ({ i: porCve.get(r[0]), casos: r[1], def: r[2], x: r.slice(3) })).filter(f => f.i !== undefined);
+const FUENTES = { b: () => ids.map(filaBase), r: () => r1 };
 function csv(t) {
   t = t.replace(/^\uFEFF/, ""); const c1 = t.slice(0, t.indexOf("\n") < 0 ? undefined : t.indexOf("\n")), sep = [",", ";", "\t"].sort((a, b) => c1.split(b).length - c1.split(a).length)[0], F = []; let f = [], v = "", q = false;
   for (let i = 0; i <= t.length; i++) { const c = t[i]; if (q) { if (c === undefined) q = false; else if (c === '"') { if (t[i + 1] === '"') { v += '"'; i++; } else q = false; continue; } else { v += c; continue; } } if (c === '"') q = true; else if (c === sep || c === "\n" || c === undefined) { f.push(v.trim()); v = ""; if (c !== sep) { if (f.some(x => x)) F.push(f); f = []; } } else v += c; }
@@ -131,6 +131,7 @@ async function recibir(fs) { const m = []; for (const f of fs) { try { m.push("�
 $("archivos").onchange = e => { recibir([...e.target.files]); e.target.value = ""; };
 $("suelta").ondragover = e => e.preventDefault(); $("suelta").ondrop = e => { e.preventDefault(); recibir([...e.dataTransfer.files]); };
 
+Object.keys(RES).sort().reverse().forEach(d => { const F = filasRes(d); FUENTES[d] = () => F; $("labF").prepend(new Option(`${d.startsWith("nacional") ? "Nacional" : "Oaxaca"} ${d.split("_").slice(1).join("–")}, sin truncar`, d)); }); $("labF").selectedIndex = 0;
 const dispL = dispersion("labD"); let mapaL = null;
 const entre = (id, a, b) => { const v = Math.min(b, Math.max(a, +$(id).value || a)); $(id).value = v; return v; };
 function preparar() {

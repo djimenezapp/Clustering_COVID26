@@ -1,0 +1,6 @@
+componente,varianza_pct,carga_edad_media,carga_n_comorb_media,carga_severidad_media,carga_p_alta_severidad,carga_p_defuncion
+PC1,66.963,0.3871,0.417,0.5102,0.4275,0.483
+PC2,14.891,0.5923,0.4525,-0.2642,-0.6104,-0.046
+PC3,9.552,0.7015,-0.664,-0.0235,0.2099,-0.1499
+PC4,6.332,0.0821,0.4116,-0.0552,0.4672,-0.7763
+PC5,2.262,0.0245,0.1054,-0.8163,0.4271,0.3735
