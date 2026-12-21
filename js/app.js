@@ -45,10 +45,11 @@ const verA = z => { dispA({ pts: pca.puntos, varz: varA, col: i => colP(MUN.km[i
 segm("segDisp", [["t", "Todos los municipios"], ["z", "Ampliar la zona central"]], verA); verA("t");
 
 // ---------- inicio, datos y modelo ----------
-const mapaI = Mapa.crear($("mapaInicio"), { color: i => colP(MUN.km[i], 9), tip: tipBase });
-$("leyInicio").innerHTML = leyenda(resA.tabla, 9);
+const NAL = RES.nacional_2020_2022.filter(r => r[1] >= 30).map(r => ({ i: MUN.cve.indexOf(r[0]), casos: r[1], def: r[2], x: r.slice(3) })).filter(f => f.i >= 0), pcaN = Modelo.pca(NAL.map(f => f.x)), resN = Modelo.resumir(NAL, Modelo.kmedias(pcaN.puntos, 3, 1, 20).g, 3), porN = [], filN = []; NAL.forEach((f, j) => { porN[f.i] = resN.perfil[j]; filN[f.i] = f; });
+Mapa.crear($("mapaInicio"), { color: i => colP(porN[i], 3), tip: i => porN[i] ? [nombre(i), `Perfil ${porN[i]} de 3`, `Casos: ${fmt(filN[i].casos)} · letalidad: ${fmt(100 * filN[i].x[4], 1)} %`, `Edad ${fmt(filN[i].x[0], 1)} · comorbilidades ${fmt(filN[i].x[1], 2)}`] : [nombre(i), "Menos de 30 casos confirmados o sin datos"] });
+$("leyInicio").innerHTML = resN.tabla.map(t => `<span><i class="pt" style="background:${colP(t.p, 3)}"></i>P${t.p}: ${fmt(t.mun)} mun., letalidad ${fmt(t.def, 1)} %</span>`).join("");
 $("cargasInicio").innerHTML = `<h3>PC1 con los 2,450 municipios</h3><div class="scroll">${calor([pca.cargas[0]], VARS)}</div><h3 style="margin-top:20px">PC1 sin esos dos municipios</h3><div class="scroll">${calor([pca2.cargas[0]], VARS)}</div>`;
-{ const f = RES.oaxaca_2020_2022.filter(r => r[1] >= 30), a = Modelo.pca(f.map(r => r.slice(3))); $("cargasInicio").innerHTML += `<h3 style="margin-top:20px">PC1 con promedios sin truncar: Oaxaca, ${f.length} municipios</h3><div class="scroll">${calor([a.cargas[0]], VARS)}</div>`; $("varOax").textContent = (a.varianza[0] + a.varianza[1]).toFixed(1) + " %"; }
+$("cargasInicio").innerHTML += `<h3 style="margin-top:20px">PC1 con promedios sin truncar: ${fmt(NAL.length)} municipios</h3><div class="scroll">${calor([pcaN.cargas[0]], VARS)}</div>`; $("varNac").textContent = (pcaN.varianza[0] + pcaN.varianza[1]).toFixed(1) + " %";
 barras("poblaciones", ART.poblaciones, { log: true });
 barras("noCero", VARS.map((v, j) => { const n = ids.filter(i => MUN.x[i][j]).length; return [v, n, "", n < 3 ? "var(--rojo)" : ""]; }));
 const verH = j => { j = +j; const v = ids.map(i => MUN.x[i][j]), g = {}; v.forEach(x => { const k = j ? x : Math.floor(x / 5) * 5; g[k] = (g[k] || 0) + 1; }); barras("hist", Object.keys(g).map(Number).sort((a, b) => a - b).map(k => [j ? String(k) : `${k} a ${k + 4} años`, g[k]])); $("histN").textContent = `Media ${fmt(pca.mu[j], j > 2 ? 4 : 2)}, desviación ${fmt(pca.de[j], j > 2 ? 4 : 2)}. ${j ? "Solo hay enteros porque los promedios se truncaron." : ""}`; };
@@ -156,7 +157,7 @@ $("labCsv").onclick = () => copiar("cvegeo,perfil,pertenencia_max\n" + MUN.cve.m
 
 // ---------- figuras y pendientes ----------
 $("figs").innerHTML = ART.figuras.map((f, i) => { const s = `img/figuras/f${String(i + 1).padStart(2, "0")}.jpg`; return `<figure><a href="${s}"><img src="${s}" alt="Figura ${i + 1}: ${f[0]}" loading="lazy"></a><figcaption><b>Figura ${i + 1}. ${f[0]}</b><br><span class="est ${f[1] ? "ok" : "no"}">${f[1] ? "Lista" : "Rehacer"}.</span> ${f[2]}</figcaption></figure>`; }).join("");
-let hechos = new Set(); try { hechos = new Set(JSON.parse(leer("pc19-pendientes", "[]"))); } catch {}
+let hechos = new Set(); try { hechos = new Set(JSON.parse(leer("pc19-pendientes", '["sql","modelo"]'))); } catch {}
 const avance = () => { const n = ART.pendientes.filter(p => hechos.has(p[0])).length; $("avance").textContent = `${n} de ${ART.pendientes.length} listos, en el orden en que conviene hacerlos.`; };
 $("pend").innerHTML = ART.pendientes.map(p => `<li><label><input type="checkbox" id="p-${p[0]}" ${hechos.has(p[0]) ? "checked" : ""}><span><b>${p[1]}</b><span>${p[2]}</span></span></label></li>`).join("");
 $("pend").onchange = e => { const k = e.target.id.slice(2); e.target.checked ? hechos.add(k) : hechos.delete(k); guardar("pc19-pendientes", JSON.stringify([...hechos])); avance(); }; avance();

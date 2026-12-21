@@ -4,8 +4,8 @@ Resultados ya calculados, para no repetir la lectura de los archivos de la DGE (
 
 | Carpeta | Contenido | Estado |
 |---|---|---|
+| `nacional_2020_2022/` | 7,267,388 casos confirmados, 2,450 municipios | Listo |
 | `oaxaca_2020_2022/` | 152,226 casos confirmados, 551 municipios | Listo |
-| `nacional_2020_2022/` | Todo el país | Pendiente: sale del notebook de Colab |
 
 ## Archivos de cada carpeta
 
@@ -21,17 +21,29 @@ Resultados ya calculados, para no repetir la lectura de los archivos de la DGE (
 | `fuzzy_cmeans.csv` | Coeficiente de partición y pertenencias, m = 2 |
 | `asignaciones.csv` | Perfil y pertenencia de cada municipio para cada K (se une a QGIS por `cvegeo`) |
 
+## Resumen del modelo nacional
+
+1,883 municipios con al menos 30 casos. PC1 + PC2 explican 86.1 % de la varianza.
+
+| K | Silueta | Davies–Bouldin | Estabilidad |
+|---|---|---|---|
+| 2 | 0.519 | 0.773 | 1.00 |
+| 3 | 0.422 | 0.870 | 0.93 |
+| 5 | 0.355 | 0.926 | 0.82 |
+| 9 | 0.339 | 0.842 | 0.67 |
+
 ## Definiciones
 
 - Solo casos confirmados (`CLASIFICACION_FINAL` 1, 2 o 3). Los códigos 97, 98 y 99 cuentan como «no».
 - Severidad: neumonía + UCI + intubación (0 a 3). Alta severidad: índice de 2 o más.
 - Comorbilidades: suma de nueve condiciones.
+- De los 19,150,685 registros se descartaron 111,906 sin edad, entidad o municipio válido. Hay 4 `ID_REGISTRO` repetidos, que no se quitaron.
 - El modelo usa municipios con al menos 30 casos. Los perfiles se numeran de menor a mayor letalidad.
 
 ## Repetir solo el modelo
 
 ```
-node scripts/calcular_modelo.js resultados/oaxaca_2020_2022 30
+node scripts/calcular_modelo.js resultados/nacional_2020_2022 30
 node scripts/actualizar_app.js
 ```
 
