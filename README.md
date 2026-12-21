@@ -20,8 +20,10 @@ Abre `index.html` en el navegador. No necesita servidor, instalación ni conexi�
 
 ## Recalcular con datos nuevos
 
-1. Ejecuta `sql/covid19_extraccion.sql` en SQL Server (cambia antes el nombre de la tabla).
-2. Guarda los cuatro resultados como CSV: r0, r1, r2 y r3.
+1. Calcula los indicadores por una de estas vías:
+   - `notebooks/Indicadores_Nacionales_COVID.ipynb` en Colab, con los archivos anuales de la DGE (2020 a 2022).
+   - `sql/covid19_extraccion.sql` en SQL Server, con las tablas COVID19MEXICO2020 a 2023.
+2. Obtendrás cuatro CSV: r0, r1, r2 y r3.
 3. Cárgalos en **Laboratorio**. Los archivos se leen en el navegador y no se envían a ningún lado.
 
 ## Estructura
@@ -29,11 +31,11 @@ Abre `index.html` en el navegador. No necesita servidor, instalación ni conexi�
 - `js/modelo.js`: PCA, K-medias, Fuzzy C-Means e índices de validez, sin librerías.
 - `js/mapa.js`: mapa municipal en canvas.
 - `js/app.js`: interfaz.
-- `data/`: base municipal, contornos, cifras del artículo y consulta SQL.
+- `data/`: base municipal nacional, casos confirmados de Oaxaca por municipio, contornos, cifras del artículo y consulta SQL.
 
 ## Fuentes
 
 - Datos abiertos de COVID-19, Dirección General de Epidemiología, Secretaría de Salud.
 - Marco Geoestadístico 2020.
 
-La base municipal incluida tiene promedios truncados a enteros. Sus resultados son provisionales hasta repetir la consulta.
+La base municipal nacional incluida tiene promedios truncados a enteros. Sus resultados son provisionales hasta repetir la consulta.

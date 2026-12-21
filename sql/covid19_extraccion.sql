@@ -1,17 +1,17 @@
 /* =====================================================================
-   Extracción única para rehacer el artículo (SQL Server 2017 o posterior)
-   Sustituye a municipal_16_variables.sql.
+   Extracción para el artículo desde la base SIGES (SQL Server 2016 o posterior)
+   Usa: dbo.COVID19MEXICO2020, 2021, 2022 y 2023.
 
-   1. Cambia el nombre de la tabla en el paso 1 (dbo.COVID19_PACIENTES).
-   2. Elige el alcance en los parámetros (nacional o solo Oaxaca).
-   3. Ejecuta TODO el script de una vez. Devuelve 4 resultados: guarda cada
-      uno como CSV con encabezados y punto decimal:
-        R0 -> r0_poblaciones.csv
-        R1 -> r1_municipal.csv
-        R2 -> r2_distribuciones.csv
-        R3 -> r3_patrones.csv
+   No usa dbo.200602COVID19MEXICO (corte del 2 de junio de 2020: repetiría
+   casos de 2020) ni las tablas de SISVER CDMX (otra fuente).
+
+   1. Elige el alcance en los parámetros (nacional o solo Oaxaca).
+   2. Ejecuta TODO el script de una vez. Devuelve 5 resultados. El primero es
+      informativo; guarda los otros cuatro como CSV con encabezados y punto decimal:
+        2.o -> r0.csv     3.o -> r1.csv     4.o -> r2.csv     5.o -> r3.csv
+   Solo lee tus tablas; trabaja en una tabla temporal.
    Los resultados son conteos y promedios. Ojo: en un municipio con 1 solo caso,
-   el renglón de R1 equivale a ese registro (la fuente es de datos abiertos).
+   el renglón de r1 equivale a ese registro (la fuente es de datos abiertos).
 
    Catálogo DGE: 1 = Sí, 2 = No, 97/98/99 = no aplica / se ignora / no especificado.
    Aquí 97/98/99 cuentan como "No".
@@ -20,48 +20,68 @@ SET NOCOUNT ON;
 
 DECLARE @entidad int  = NULL;          -- NULL = nacional; 20 = Oaxaca
 DECLARE @inicio  date = '2020-01-01';  -- por fecha de inicio de síntomas
-DECLARE @fin     date = '2024-12-31';  -- para 2020-2022 usa '2022-12-31'
+DECLARE @fin     date = '2023-12-31';  -- para 2020-2022 usa '2022-12-31'
+
+/* ---------- Informativo: tamaño de todas las tablas de COVID ----------
+   Busca aquí 14,732,296, 2,759,677 y 58,497. */
+SELECT t.name AS tabla, SUM(p.rows) AS registros
+FROM sys.tables AS t
+JOIN sys.partitions AS p ON p.object_id = t.object_id AND p.index_id IN (0, 1)
+WHERE t.name LIKE '%covid%'
+GROUP BY t.name
+ORDER BY registros DESC;
 
 /* ---------- Paso 1. Base limpia por registro (tabla temporal) ---------- */
 DROP TABLE IF EXISTS #p;
+CREATE TABLE #p (
+    anio int, ent int, mun int, edad int,
+    confirmado int, hosp int, neum int, uci int, intub int, defun int,
+    dia int, epoc int, asma int, inmu int, hta int, cardio int, obes int, renal int, tabaco int,
+    n_comorb  AS (dia + epoc + asma + inmu + hta + cardio + obes + renal + tabaco),
+    severidad AS (neum + uci + intub)
+);
 
-SELECT
-    b.ent, b.mun, b.edad,
-    b.confirmado, b.hosp, b.neum, b.uci, b.intub, b.defun,
-    b.dia, b.epoc, b.asma, b.inmu, b.hta, b.cardio, b.obes, b.renal, b.tabaco,
-    b.dia + b.epoc + b.asma + b.inmu + b.hta + b.cardio + b.obes + b.renal + b.tabaco AS n_comorb,
-    b.neum + b.uci + b.intub AS severidad
-INTO #p
-FROM (
-    SELECT
-        TRY_CONVERT(int, ENTIDAD_RES)   AS ent,
-        TRY_CONVERT(int, MUNICIPIO_RES) AS mun,
-        TRY_CONVERT(int, EDAD)          AS edad,
-        TRY_CONVERT(date, FECHA_SINTOMAS) AS f_sintomas,
-        -- En los archivos recientes la columna puede llamarse CLASIFICACION_FINAL_COVID
-        CASE WHEN TRY_CONVERT(int, CLASIFICACION_FINAL) IN (1, 2, 3) THEN 1 ELSE 0 END AS confirmado,
-        CASE WHEN TRY_CONVERT(int, TIPO_PACIENTE)  = 2 THEN 1 ELSE 0 END AS hosp,
-        CASE WHEN TRY_CONVERT(int, NEUMONIA)       = 1 THEN 1 ELSE 0 END AS neum,
-        CASE WHEN TRY_CONVERT(int, UCI)            = 1 THEN 1 ELSE 0 END AS uci,
-        CASE WHEN TRY_CONVERT(int, INTUBADO)       = 1 THEN 1 ELSE 0 END AS intub,
-        -- '9999-99-99' no es fecha válida: TRY_CONVERT la vuelve NULL y cuenta como no defunción
-        CASE WHEN TRY_CONVERT(date, FECHA_DEF) BETWEEN '2020-01-01' AND '2026-12-31' THEN 1 ELSE 0 END AS defun,
-        CASE WHEN TRY_CONVERT(int, DIABETES)       = 1 THEN 1 ELSE 0 END AS dia,
-        CASE WHEN TRY_CONVERT(int, EPOC)           = 1 THEN 1 ELSE 0 END AS epoc,
-        CASE WHEN TRY_CONVERT(int, ASMA)           = 1 THEN 1 ELSE 0 END AS asma,
-        CASE WHEN TRY_CONVERT(int, INMUSUPR)       = 1 THEN 1 ELSE 0 END AS inmu,
-        CASE WHEN TRY_CONVERT(int, HIPERTENSION)   = 1 THEN 1 ELSE 0 END AS hta,
-        CASE WHEN TRY_CONVERT(int, CARDIOVASCULAR) = 1 THEN 1 ELSE 0 END AS cardio,
-        CASE WHEN TRY_CONVERT(int, OBESIDAD)       = 1 THEN 1 ELSE 0 END AS obes,
-        CASE WHEN TRY_CONVERT(int, RENAL_CRONICA)  = 1 THEN 1 ELSE 0 END AS renal,
-        CASE WHEN TRY_CONVERT(int, TABAQUISMO)     = 1 THEN 1 ELSE 0 END AS tabaco
-    FROM dbo.COVID19_PACIENTES          -- <-- cambia por tu tabla
-) AS b
-WHERE b.edad BETWEEN 0 AND 120
-  AND b.ent BETWEEN 1 AND 32
-  AND b.mun BETWEEN 1 AND 998
-  AND b.f_sintomas BETWEEN @inicio AND @fin
-  AND (@entidad IS NULL OR b.ent = @entidad);
+DECLARE @anio int = 2020, @tabla nvarchar(200), @clasif nvarchar(60), @sql nvarchar(max);
+WHILE @anio <= 2023
+BEGIN
+    SET @tabla = N'dbo.COVID19MEXICO' + CAST(@anio AS nvarchar(4));
+    IF OBJECT_ID(@tabla) IS NULL
+        PRINT 'No existe ' + @tabla;
+    ELSE
+    BEGIN
+        -- En los archivos recientes la DGE cambió el nombre de esta columna
+        SET @clasif = CASE WHEN COL_LENGTH(@tabla, 'CLASIFICACION_FINAL') IS NOT NULL
+                           THEN N'CLASIFICACION_FINAL' ELSE N'CLASIFICACION_FINAL_COVID' END;
+        SET @sql = N'
+        INSERT INTO #p (anio, ent, mun, edad, confirmado, hosp, neum, uci, intub, defun,
+                        dia, epoc, asma, inmu, hta, cardio, obes, renal, tabaco)
+        SELECT @a,
+            TRY_CONVERT(int, ENTIDAD_RES), TRY_CONVERT(int, MUNICIPIO_RES), TRY_CONVERT(int, EDAD),
+            CASE WHEN TRY_CONVERT(int, ' + @clasif + N') IN (1, 2, 3) THEN 1 ELSE 0 END,
+            CASE WHEN TRY_CONVERT(int, TIPO_PACIENTE)  = 2 THEN 1 ELSE 0 END,
+            CASE WHEN TRY_CONVERT(int, NEUMONIA)       = 1 THEN 1 ELSE 0 END,
+            CASE WHEN TRY_CONVERT(int, UCI)            = 1 THEN 1 ELSE 0 END,
+            CASE WHEN TRY_CONVERT(int, INTUBADO)       = 1 THEN 1 ELSE 0 END,
+            CASE WHEN TRY_CONVERT(date, FECHA_DEF) BETWEEN ''2020-01-01'' AND ''2026-12-31'' THEN 1 ELSE 0 END,
+            CASE WHEN TRY_CONVERT(int, DIABETES)       = 1 THEN 1 ELSE 0 END,
+            CASE WHEN TRY_CONVERT(int, EPOC)           = 1 THEN 1 ELSE 0 END,
+            CASE WHEN TRY_CONVERT(int, ASMA)           = 1 THEN 1 ELSE 0 END,
+            CASE WHEN TRY_CONVERT(int, INMUSUPR)       = 1 THEN 1 ELSE 0 END,
+            CASE WHEN TRY_CONVERT(int, HIPERTENSION)   = 1 THEN 1 ELSE 0 END,
+            CASE WHEN TRY_CONVERT(int, CARDIOVASCULAR) = 1 THEN 1 ELSE 0 END,
+            CASE WHEN TRY_CONVERT(int, OBESIDAD)       = 1 THEN 1 ELSE 0 END,
+            CASE WHEN TRY_CONVERT(int, RENAL_CRONICA)  = 1 THEN 1 ELSE 0 END,
+            CASE WHEN TRY_CONVERT(int, TABAQUISMO)     = 1 THEN 1 ELSE 0 END
+        FROM ' + @tabla + N'
+        WHERE TRY_CONVERT(int, EDAD) BETWEEN 0 AND 120
+          AND TRY_CONVERT(int, ENTIDAD_RES) BETWEEN 1 AND 32
+          AND TRY_CONVERT(int, MUNICIPIO_RES) BETWEEN 1 AND 996
+          AND TRY_CONVERT(date, FECHA_SINTOMAS) BETWEEN @i AND @f
+          AND (@e IS NULL OR TRY_CONVERT(int, ENTIDAD_RES) = @e);';
+        EXEC sp_executesql @sql, N'@a int, @i date, @f date, @e int', @anio, @inicio, @fin, @entidad;
+    END;
+    SET @anio += 1;
+END;
 
 /* ---------- R0. ¿De dónde salen las cifras del artículo? ----------
    Compara n con 14,732,296 (Tabla de perfiles), 2,759,677 (figuras de

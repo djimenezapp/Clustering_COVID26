@@ -48,6 +48,7 @@ segm("segDisp", [["t", "Todos los municipios"], ["z", "Ampliar la zona central"]
 const mapaI = Mapa.crear($("mapaInicio"), { color: i => colP(MUN.km[i], 9), tip: tipBase });
 $("leyInicio").innerHTML = leyenda(resA.tabla, 9);
 $("cargasInicio").innerHTML = `<h3>PC1 con los 2,450 municipios</h3><div class="scroll">${calor([pca.cargas[0]], VARS)}</div><h3 style="margin-top:20px">PC1 sin esos dos municipios</h3><div class="scroll">${calor([pca2.cargas[0]], VARS)}</div>`;
+{ const f = OAX.filter(r => r[1] >= 30), a = Modelo.pca(f.map(r => r.slice(3))); $("cargasInicio").innerHTML += `<h3 style="margin-top:20px">PC1 con promedios sin truncar: Oaxaca, ${f.length} municipios</h3><div class="scroll">${calor([a.cargas[0]], VARS)}</div>`; $("varOax").textContent = (a.varianza[0] + a.varianza[1]).toFixed(1) + " %"; }
 barras("poblaciones", ART.poblaciones, { log: true });
 barras("noCero", VARS.map((v, j) => { const n = ids.filter(i => MUN.x[i][j]).length; return [v, n, "", n < 3 ? "var(--rojo)" : ""]; }));
 const verH = j => { j = +j; const v = ids.map(i => MUN.x[i][j]), g = {}; v.forEach(x => { const k = j ? x : Math.floor(x / 5) * 5; g[k] = (g[k] || 0) + 1; }); barras("hist", Object.keys(g).map(Number).sort((a, b) => a - b).map(k => [j ? String(k) : `${k} a ${k + 4} años`, g[k]])); $("histN").textContent = `Media ${fmt(pca.mu[j], j > 2 ? 4 : 2)}, desviación ${fmt(pca.de[j], j > 2 ? 4 : 2)}. ${j ? "Solo hay enteros porque los promedios se truncaron." : ""}`; };
@@ -95,6 +96,8 @@ verCapa();
 
 // ---------- laboratorio ----------
 const porCve = new Map(MUN.cve.map((c, i) => [c, i])); let r1 = null;
+const filasOax = OAX.map(r => ({ i: porCve.get(r[0]), casos: r[1], def: r[2], x: r.slice(3) })).filter(f => f.i !== undefined);
+const FUENTES = { o: () => filasOax, b: () => ids.map(filaBase), r: () => r1 };
 function csv(t) {
   t = t.replace(/^\uFEFF/, ""); const c1 = t.slice(0, t.indexOf("\n") < 0 ? undefined : t.indexOf("\n")), sep = [",", ";", "\t"].sort((a, b) => c1.split(b).length - c1.split(a).length)[0], F = []; let f = [], v = "", q = false;
   for (let i = 0; i <= t.length; i++) { const c = t[i]; if (q) { if (c === undefined) q = false; else if (c === '"') { if (t[i + 1] === '"') { v += '"'; i++; } else q = false; continue; } else { v += c; continue; } } if (c === '"') q = true; else if (c === sep || c === "\n" || c === undefined) { f.push(v.trim()); v = ""; if (c !== sep) { if (f.some(x => x)) F.push(f); f = []; } } else v += c; }
@@ -107,7 +110,7 @@ function cargar(nom, txt) {
   if (tiene("cvegeo", "edad_media")) {
     const falta = NEC.filter(k => !h.includes(k)); if (falta.length) throw Error("faltan las columnas " + falta.join(", "));
     const vis = new Set(); let fuera = 0; const R = []; filas.forEach(f => { const c = f.cvegeo.padStart(5, "0"), i = porCve.get(c); if (i === undefined) { fuera++; return; } if (vis.has(i)) throw Error(`el municipio ${c} está repetido`); vis.add(i); R.push({ i, casos: num(f.total_casos), def: num(f.total_defunciones), x: NEC.slice(3).map(k => num(f[k])) }); });
-    if (R.length < 10) throw Error("tiene menos de 10 municipios reconocibles"); r1 = R; if (!$("labF").querySelector("[value=r]")) $("labF").add(new Option("Consulta SQL (r1)", "r")); $("labF").value = "r";
+    if (R.length < 10) throw Error("tiene menos de 10 municipios reconocibles"); r1 = R; if (!$("labF").querySelector("[value=r]")) $("labF").add(new Option("Tu archivo r1", "r")); $("labF").value = "r";
     const ent = R.every(r => r.x.every(v => Number.isInteger(v))); return `r1: ${fmt(R.length)} municipios y ${fmt(R.reduce((s, r) => s + r.casos, 0))} casos${fuera ? `; ${fuera} claves sin contorno en el mapa` : ""}${ent ? ". Atención: todos los promedios son enteros, siguen truncados" : ""}`;
   }
   if (tiene("poblacion", "n")) {
@@ -131,7 +134,7 @@ $("suelta").ondragover = e => e.preventDefault(); $("suelta").ondrop = e => { e.
 const dispL = dispersion("labD"); let mapaL = null;
 const entre = (id, a, b) => { const v = Math.min(b, Math.max(a, +$(id).value || a)); $(id).value = v; return v; };
 function preparar() {
-  const min = entre("labMin", 1, 100000), F = ($("labF").value === "r" ? r1 : ids.map(filaBase)).filter(f => f.casos >= min); if (F.length < 30) throw Error(`Solo quedan ${F.length} municipios; baja el mínimo de casos.`);
+  const min = entre("labMin", 1, 100000), F = FUENTES[$("labF").value]().filter(f => f.casos >= min); if (F.length < 30) throw Error(`Solo quedan ${F.length} municipios; baja el mínimo de casos.`);
   return { F, min, A: Modelo.pca(F.map(f => f.x)) };
 }
 const ocupado = (t, fn) => { $("labE").textContent = t; $("labVa").disabled = $("labKs").disabled = true; setTimeout(() => { try { fn(); $("labE").textContent = ""; } catch (e) { $("labE").textContent = e.message; } $("labVa").disabled = $("labKs").disabled = false; }, 40); };
@@ -140,9 +143,9 @@ function calcular() { ocupado("Calculando…", () => {
   lab = { k, tabla: R.tabla, por: new Array(MUN.cve.length).fill(0), u: [], fila: {} }; F.forEach((f, j) => { lab.por[f.i] = R.perfil[j]; lab.u[f.i] = fz.max[j]; lab.fila[f.i] = f; });
   $("labR").hidden = false; $("labT").textContent = `${k} perfiles con ${fmt(F.length)} municipios de al menos ${fmt(min)} ${min === 1 ? "caso" : "casos"}`;
   $("labKpi").innerHTML = [[(A.varianza[0] + A.varianza[1]).toFixed(1) + " %", "varianza de PC1 + PC2"], [I.silueta.toFixed(2), "silueta"], [I.db.toFixed(2), "Davies–Bouldin"], [est.toFixed(2), "estabilidad", est < .8], [fz.fpc.toFixed(2), "coeficiente de partición (FPC)"], [med.toFixed(2), "pertenencia mediana"], [Math.min(...R.tabla.map(t => t.mun)), "municipios en el perfil más chico", Math.min(...R.tabla.map(t => t.mun)) < 30]].map(x => `<div class="${x[2] ? "mal" : ""}"><b>${x[0]}</b><span>${x[1]}</span></div>`).join("");
-  const cte = VARS.filter((_, j) => A.constantes[j]); $("labAv").innerHTML = cte.length ? `<div class="aviso"><p><b>${cte.join(" y ")}: sin variación.</b> Valen lo mismo en todos estos municipios, así que no aportan al PCA. En la base actual se debe al truncamiento; con r1 se corrige.</p></div>` : "";
+  const cte = VARS.filter((_, j) => A.constantes[j]); $("labAv").innerHTML = cte.length ? `<div class="aviso"><p><b>${cte.join(" y ")}: sin variación.</b> Valen lo mismo en todos estos municipios, así que no aportan al PCA. En la base truncada se debe a que los promedios se guardaron como enteros.</p></div>` : "";
   dispL({ pts: A.puntos, varz: A.varianza, col: i => colP(R.perfil[i], k), zoom: false }); $("labC").innerHTML = calor(A.cargas.slice(0, 2), VARS); $("labL").innerHTML = leyenda(R.tabla, k); tablaPerfiles("labP", R.tabla, k);
-  mapaL ||= Mapa.crear($("labMapa"), { color: i => lab && colP(lab.por[i], lab.k), tip: tipLab, alto: .72 }); mapaL.pintar();
+  mapaL ||= Mapa.crear($("labMapa"), { color: i => lab && colP(lab.por[i], lab.k), tip: tipLab, alto: .72 }); mapaL.pintar(); const E = new Set(F.map(f => MUN.ent[f.i])); if (E.size === 1) mapaL.estado([...E][0]); else mapaL.todo();
   if (!$("capa").querySelector("[value=lab]")) $("capa").add(new Option("Resultado del laboratorio", "lab")); if (capa === "lab") verCapa();
 }); }
 $("labVa").onclick = calcular;
