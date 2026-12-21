@@ -34,7 +34,7 @@ const Modelo = (() => {
     return { mu, de, R, constantes: de.map(v => v <= 1e-12), varianza: E.map(e => 100 * e.val / tot), cargas: E.map(e => e.vec), puntos: Z.map(z => [0, 1].map(k => z.reduce((s, v, j) => s + v * E[k].vec[j], 0))) };
   }
 
-  function kmedias(P, k, semilla = 1, inicios = 10) {
+  function kmedias(P, k, semilla = 1, inicios = 30) {
     let mejor = null;
     for (let ini = 0; ini < inicios; ini++) {
       const r = azar(semilla * 1000 + ini), C = [P[Math.floor(r() * P.length)].slice()], dm = P.map(x => d2(x, C[0]));
