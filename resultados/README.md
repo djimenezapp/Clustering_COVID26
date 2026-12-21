@@ -36,6 +36,10 @@ Número de grupos elegido por cada índice (`scripts/evaluar_k.py`):
 
 Detalle en `k_kmedias.csv`, `k_fcm.csv`, `k_fcm_por_m.csv` y `k_sensibilidad.csv`.
 
+## Benchmark
+
+`benchmark.csv` compara K-means, K-means++, C-means y Fuzzy C-means con K de 2 a 10: mismos datos, un arranque por corrida y 200 semillas (`scripts/benchmark.py`, unos 5 minutos). C-means y K-means minimizan la misma función; solo cambia el arranque. Los tiempos dependen de la computadora.
+
 ## Definiciones
 
 - Solo casos confirmados (`CLASIFICACION_FINAL` 1, 2 o 3). Los códigos 97, 98 y 99 cuentan como «no».

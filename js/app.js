@@ -89,6 +89,15 @@ function linea(id, F, x, c, sg, d) {
 });
 $("tSens").innerHTML = "<tr><th>Mínimo de casos</th><th>Variables</th><th>Municipios</th><th>Silueta</th><th>Davies–Bouldin</th><th>Calinski–Harabasz</th><th>Silueta difusa</th><th>Xie–Beni</th><th>Coef. modificado</th></tr>" + SELK.sens.map(f => `<tr>${Object.values(f).map((v, i) => `<td>${i === 2 ? fmt(v) : esc(v)}</td>`).join("")}</tr>`).join("");
 
+// ---------- benchmark ----------
+{ const B = SELK.bench, ks = [...new Set(B.map(f => f.k))], al = [...new Set(B.map(f => f.algoritmo))];
+  $("bK").innerHTML = ks.map(k => `<option>${k}</option>`).join("");
+  const C = [["silueta", "Silueta", 3], ["davies_bouldin", "Davies–Bouldin", 3], ["calinski_harabasz", "Calinski–Harabasz", 0], ["inercia_mejor", "Inercia, mejor", 1], ["inercia_media", "Inercia, media", 1], ["inercia_peor", "Inercia, peor", 1], ["iteraciones", "Iteraciones", 0], ["grupo_menor", "Grupo menor", 0]];
+  const ver = () => { const F = B.filter(f => f.k === +$("bK").value), b = (id, c, o) => barras(id, F.map(f => [f.algoritmo, f[c], "", f.algoritmo === "Fuzzy C-means" ? "var(--verde)" : ""]), o); b("bOpt", "llega_al_optimo_pct", { suf: " %", dec: 1 }); b("bEst", "estabilidad_ari", { dec: 2 }); b("bT", "tiempo_ms", { suf: " ms", dec: 1 });
+    $("bTab").innerHTML = `<tr><th>Algoritmo</th>${C.map(c => `<th>${c[1]}</th>`).join("")}</tr>` + F.map(f => `<tr><td>${f.algoritmo}</td>${C.map(c => `<td>${fmt(f[c[0]], c[2])}</td>`).join("")}</tr>`).join(""); };
+  $("bK").onchange = ver; ver();
+  $("bSil").innerHTML = `<tr><th>K</th>${al.map(a => `<th>${a}</th>`).join("")}</tr>` + ks.map(k => `<tr><td>${k}</td>${al.map(a => { const v = B.filter(f => f.algoritmo === a), x = v.find(f => f.k === k).silueta; return `<td${x === Math.max(...v.map(f => f.silueta)) ? ' style="font-weight:700;color:var(--verde)"' : ""}>${fmt(x, 3)}</td>`; }).join("")}</tr>`).join(""); }
+
 // ---------- mapa ----------
 let capa = "km", lab = null;
 const corte = (v, c) => c.findIndex(x => v < x) < 0 ? c.length : c.findIndex(x => v < x), CU = [.3, .5, .7, .9], CC = [30, 100, 1000, 10000];

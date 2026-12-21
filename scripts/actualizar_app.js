@@ -8,5 +8,5 @@ for (const d of fs.readdirSync("resultados").sort()) {
   console.log(d, RES[d].length, "municipios");
 }
 const leer = f => { const [h, ...L] = fs.readFileSync(`resultados/nacional_2020_2022/${f}.csv`, "utf8").trim().split(/\r?\n/).map(l => l.split(",")); return L.map(r => Object.fromEntries(h.map((k, i) => [k, r[i] === "" ? null : isNaN(r[i]) ? r[i] : +r[i]]))); };
-const K = { km: leer("k_kmedias"), fcm: leer("k_fcm"), sens: leer("k_sensibilidad") };
+const K = { km: leer("k_kmedias"), fcm: leer("k_fcm"), sens: leer("k_sensibilidad"), bench: leer("benchmark") };
 fs.writeFileSync("data/resultados.js", "// Generado por scripts/actualizar_app.js. Solo casos confirmados, promedios sin truncar.\n// [clave, casos, defunciones, edad, comorbilidades, severidad, alta severidad, defunción]\nconst RES = " + JSON.stringify(RES) + ";\n// Selección de K y c (scripts/evaluar_k.py)\nconst SELK = " + JSON.stringify(K) + ";\n");
