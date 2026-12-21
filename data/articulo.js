@@ -21,7 +21,7 @@ const ART = {
     ["poblacion","Dejar una sola población en todo el artículo","Ninguna población de 2020–2022 da 14,732,296, 2,759,677 ni 58,497. Conviene sustituirlas por los 7,267,388 confirmados."],
     ["severidad","Confirmar el índice de severidad","Neumonía, UCI e intubación (0 a 3), y alta severidad como índice de 2 o más."],
     ["minimo","Fijar un mínimo de casos por municipio","567 de los 2,450 municipios tienen menos de 30 casos confirmados. Los resultados guardados usan 30."],
-    ["k","Volver a elegir K","Sin truncar: K = 2 da estabilidad de 1.00, K = 3 de 0.93 y K = 9 de 0.67. K = 3 coincide con los niveles bajo, medio y alto de la tabla operativa."],
+    ["k","Volver a elegir K","Las métricas eligen K = 2 en K-medias y c = 2 en Fuzzy C-Means. K = 3 es una alternativa estable si se justifica por interpretación. Falta decidir."],
     ["modelo","Repetir PCA, K-medias y Fuzzy C-Means","Hecho para K de 2 a 10. Falta pasarlo al manuscrito."],
     ["figuras","Rehacer las figuras","19 de 20 cambian con los datos nuevos."],
     ["mapas","Rehacer los tres mapas en QGIS","Al final, con los perfiles definitivos."],

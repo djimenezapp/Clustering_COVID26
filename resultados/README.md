@@ -25,12 +25,16 @@ Resultados ya calculados, para no repetir la lectura de los archivos de la DGE (
 
 1,883 municipios con al menos 30 casos. PC1 + PC2 explican 86.1 % de la varianza.
 
-| K | Silueta | Davies–Bouldin | Estabilidad |
-|---|---|---|---|
-| 2 | 0.519 | 0.773 | 1.00 |
-| 3 | 0.422 | 0.870 | 0.93 |
-| 5 | 0.355 | 0.926 | 0.82 |
-| 9 | 0.339 | 0.842 | 0.67 |
+Número de grupos elegido por cada índice (`scripts/evaluar_k.py`):
+
+| Algoritmo | Índice | Óptimo |
+|---|---|---|
+| K-medias | Silueta, Davies–Bouldin, Calinski–Harabasz | K = 2 |
+| K-medias | Brecha (gap) máxima | K = 3 (la regla de un error estándar acepta K = 1) |
+| Fuzzy C-Means | Xie–Beni, silueta difusa, coeficiente de partición, coeficiente modificado, entropía | c = 2 |
+| Fuzzy C-Means | Fukuyama–Sugeno | c = 10, el extremo del rango: baja siempre con c y no distingue un óptimo |
+
+Detalle en `k_kmedias.csv`, `k_fcm.csv`, `k_fcm_por_m.csv` y `k_sensibilidad.csv`.
 
 ## Definiciones
 
@@ -44,7 +48,8 @@ Resultados ya calculados, para no repetir la lectura de los archivos de la DGE (
 
 ```
 node scripts/calcular_modelo.js resultados/nacional_2020_2022 30
+python scripts/evaluar_k.py resultados/nacional_2020_2022
 node scripts/actualizar_app.js
 ```
 
-Tarda segundos, porque parte de `r1.csv` y no de los registros originales.
+Tarda unos minutos como máximo, porque parte de `r1.csv` y no de los registros originales.

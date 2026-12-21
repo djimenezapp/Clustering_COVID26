@@ -45,9 +45,9 @@ const verA = z => { dispA({ pts: pca.puntos, varz: varA, col: i => colP(MUN.km[i
 segm("segDisp", [["t", "Todos los municipios"], ["z", "Ampliar la zona central"]], verA); verA("t");
 
 // ---------- inicio, datos y modelo ----------
-const NAL = RES.nacional_2020_2022.filter(r => r[1] >= 30).map(r => ({ i: MUN.cve.indexOf(r[0]), casos: r[1], def: r[2], x: r.slice(3) })).filter(f => f.i >= 0), pcaN = Modelo.pca(NAL.map(f => f.x)), resN = Modelo.resumir(NAL, Modelo.kmedias(pcaN.puntos, 3).g, 3), porN = [], filN = []; NAL.forEach((f, j) => { porN[f.i] = resN.perfil[j]; filN[f.i] = f; });
-Mapa.crear($("mapaInicio"), { color: i => colP(porN[i], 3), tip: i => porN[i] ? [nombre(i), `Perfil ${porN[i]} de 3`, `Casos: ${fmt(filN[i].casos)} · letalidad: ${fmt(100 * filN[i].x[4], 1)} %`, `Edad ${fmt(filN[i].x[0], 1)} · comorbilidades ${fmt(filN[i].x[1], 2)}`] : [nombre(i), "Menos de 30 casos confirmados o sin datos"] });
-$("leyInicio").innerHTML = resN.tabla.map(t => `<span><i class="pt" style="background:${colP(t.p, 3)}"></i>P${t.p}: ${fmt(t.mun)} mun., letalidad ${fmt(t.def, 1)} %</span>`).join("");
+const NAL = RES.nacional_2020_2022.filter(r => r[1] >= 30).map(r => ({ i: MUN.cve.indexOf(r[0]), casos: r[1], def: r[2], x: r.slice(3) })).filter(f => f.i >= 0), pcaN = Modelo.pca(NAL.map(f => f.x)), resN = Modelo.resumir(NAL, Modelo.kmedias(pcaN.puntos, 2).g, 2), porN = [], filN = []; NAL.forEach((f, j) => { porN[f.i] = resN.perfil[j]; filN[f.i] = f; });
+Mapa.crear($("mapaInicio"), { color: i => colP(porN[i], 2), tip: i => porN[i] ? [nombre(i), `Perfil ${porN[i]} de 2`, `Casos: ${fmt(filN[i].casos)} · letalidad: ${fmt(100 * filN[i].x[4], 1)} %`, `Edad ${fmt(filN[i].x[0], 1)} · comorbilidades ${fmt(filN[i].x[1], 2)}`] : [nombre(i), "Menos de 30 casos confirmados o sin datos"] });
+$("leyInicio").innerHTML = resN.tabla.map(t => `<span><i class="pt" style="background:${colP(t.p, 2)}"></i>P${t.p}: ${fmt(t.mun)} mun., letalidad ${fmt(t.def, 1)} %</span>`).join("");
 $("cargasInicio").innerHTML = `<h3>PC1 con los 2,450 municipios</h3><div class="scroll">${calor([pca.cargas[0]], VARS)}</div><h3 style="margin-top:20px">PC1 sin esos dos municipios</h3><div class="scroll">${calor([pca2.cargas[0]], VARS)}</div>`;
 $("cargasInicio").innerHTML += `<h3 style="margin-top:20px">PC1 con promedios sin truncar: ${fmt(NAL.length)} municipios</h3><div class="scroll">${calor([pcaN.cargas[0]], VARS)}</div>`; $("varNac").textContent = (pcaN.varianza[0] + pcaN.varianza[1]).toFixed(1) + " %";
 barras("poblaciones", ART.poblaciones, { log: true });
@@ -69,6 +69,25 @@ segm("segK", [[5, "Estabilidad"], [1, "Silueta"], [2, "Davies–Bouldin"], [3, "
 tablaPerfiles("perfiles", resA.tabla, 9);
 { const b = new Array(9).fill(0); ids.forEach(i => { b[Math.min(8, Math.floor(MUN.ur[i] * 10) - 1)]++; }); barras("pert", b.map((v, i) => [`0.${i + 1} a ${i === 8 ? "1.0" : "0." + (i + 2)}`, v])); }
 { const M = Array.from({ length: 9 }, () => new Array(9).fill(0)); ids.forEach(i => { M[MUN.km[i] - 1][MUN.fr[i] - 1]++; }); $("cruce").innerHTML = `<table class="calor"><tr><th></th>${M.map((_, j) => `<th>D${j + 1}</th>`).join("")}</tr>${M.map((f, i) => { const s = f.reduce((a, b) => a + b, 0); return `<tr><th>P${i + 1}</th>${f.map(v => { const a = v / s; return `<td style="background:rgb(${240 - 180 * a | 0},${245 - 115 * a | 0},${248 - 70 * a | 0});color:${a > .6 ? "#fff" : "#12293d"}">${v || ""}</td>`; }).join("")}</tr>`; }).join("")}</table>`; }
+
+// ---------- elegir K ----------
+const IND = {
+  km: [["silueta", "Silueta", 1, 3], ["davies_bouldin", "Davies–Bouldin", -1, 3], ["calinski_harabasz", "Calinski–Harabasz", 1, 0], ["brecha", "Brecha (gap)", 1, 3], ["jaccard_minimo", "Jaccard mínimo", 1, 2]],
+  fcm: [["xie_beni", "Xie–Beni", -1, 3], ["silueta_difusa", "Silueta difusa", 1, 3], ["coef_particion_mod", "Coef. de partición modificado", 1, 3], ["coef_particion", "Coef. de partición (FPC)", 1, 3], ["entropia_particion", "Entropía de partición", -1, 3], ["jaccard_minimo", "Jaccard mínimo", 1, 2]] };
+const mejorDe = (F, c, s) => F.filter(f => f[c] != null).reduce((a, b) => s * b[c] > s * a[c] ? b : a);
+function linea(id, F, x, c, sg, d) {
+  const cv = $(id), W = cv.clientWidth; if (!W) return; F = F.filter(f => f[c] != null); const H = Math.min(320, W * .6), r = devicePixelRatio || 1, g = cv.getContext("2d"), v = F.map(f => f[c]), a = Math.min(...v), b = Math.max(...v), e = (b - a) * .18 || 1, op = mejorDe(F, c, sg), t = getComputedStyle(document.body).color;
+  cv.style.height = H + "px"; cv.width = W * r; cv.height = H * r; g.setTransform(r, 0, 0, r, 0, 0); const X = i => 28 + i * (W - 56) / (F.length - 1), Y = y => H - 40 - (y - a + e * .4) / (b - a + e * 1.6) * (H - 60);
+  g.strokeStyle = "#2f7fb0"; g.lineWidth = 3; g.beginPath(); v.forEach((y, i) => g[i ? "lineTo" : "moveTo"](X(i), Y(y))); g.stroke(); g.textAlign = "center";
+  F.forEach((f, i) => { const o = f === op; g.fillStyle = o ? "#0f9a55" : "#2f7fb0"; g.beginPath(); g.arc(X(i), Y(v[i]), o ? 9 : 5, 0, 7); g.fill(); g.fillStyle = t; g.font = (o ? "700 " : "") + (W < 420 ? 11 : 13) + "px Segoe UI,system-ui,sans-serif"; g.fillText(fmt(v[i], d > 2 ? 2 : d), X(i), Y(v[i]) - 14); g.fillText(f[x], X(i), H - 10); });
+}
+[["km", "gKm", "segKm", "nKm", "tKm", "k", "K"], ["fcm", "gFz", "segFz", "nFz", "tFz", "c", "c"]].forEach(([a, cv, seg, nota, tab, x, L]) => {
+  let j = 0; const F = SELK[a], pinta = () => { const [c, n, s, d] = IND[a][j]; linea(cv, F, x, c, s, d); $(nota).textContent = `${n}: es mejor el valor más ${s > 0 ? "alto" : "bajo"}. En verde, el óptimo: ${L} = ${mejorDe(F, c, s)[x]}.`; };
+  segm(seg, IND[a].map((q, i) => [i, q[1]]), v => { j = +v; pinta(); }); const ro = new ResizeObserver(pinta); ro.observe($(cv).parentElement); vigias.push(ro, pinta);
+  const C = [...IND[a], a === "km" ? ["grupo_menor", "Municipios en el grupo menor", 0, 0] : ["ambiguos_pct", "Ambiguos (%)", 0, 1]], G = F.filter(f => f[x] > 1);
+  $(tab).innerHTML = `<tr><th>${L}</th>${C.map(q => `<th>${q[1]}</th>`).join("")}</tr>` + G.map(f => `<tr><td>${f[x]}</td>${C.map(q => `<td${q[2] && mejorDe(G, q[0], q[2]) === f ? ' style="font-weight:700;color:var(--verde)"' : ""}>${fmt(f[q[0]], q[3])}</td>`).join("")}</tr>`).join("");
+});
+$("tSens").innerHTML = "<tr><th>Mínimo de casos</th><th>Variables</th><th>Municipios</th><th>Silueta</th><th>Davies–Bouldin</th><th>Calinski–Harabasz</th><th>Silueta difusa</th><th>Xie–Beni</th><th>Coef. modificado</th></tr>" + SELK.sens.map(f => `<tr>${Object.values(f).map((v, i) => `<td>${i === 2 ? fmt(v) : esc(v)}</td>`).join("")}</tr>`).join("");
 
 // ---------- mapa ----------
 let capa = "km", lab = null;

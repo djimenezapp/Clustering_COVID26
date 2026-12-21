@@ -1,0 +1,7 @@
+minimo_casos,espacio,municipios,km_silueta,km_davies_bouldin,km_calinski,fcm_silueta_difusa,fcm_xie_beni,fcm_coef_mod
+10,PC1-PC2,2216,2,2,2,2,2,2
+10,5 variables,2216,2,2,2,2,2,2
+30,PC1-PC2,1883,2,2,2,2,2,2
+30,5 variables,1883,2,2,2,2,2,2
+100,PC1-PC2,1417,2,2,2,2,2,2
+100,5 variables,1417,2,2,2,2,2,2

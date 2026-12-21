@@ -7,4 +7,6 @@ for (const d of fs.readdirSync("resultados").sort()) {
   RES[d] = L.map(r => [r[c("cvegeo")], +r[c("total_casos")], +r[c("total_defunciones")], ...V.map(k => +(+r[c(k)]).toFixed(5))]);
   console.log(d, RES[d].length, "municipios");
 }
-fs.writeFileSync("data/resultados.js", "// Generado por scripts/actualizar_app.js. Solo casos confirmados, promedios sin truncar.\n// [clave, casos, defunciones, edad, comorbilidades, severidad, alta severidad, defunción]\nconst RES = " + JSON.stringify(RES) + ";\n");
+const leer = f => { const [h, ...L] = fs.readFileSync(`resultados/nacional_2020_2022/${f}.csv`, "utf8").trim().split(/\r?\n/).map(l => l.split(",")); return L.map(r => Object.fromEntries(h.map((k, i) => [k, r[i] === "" ? null : isNaN(r[i]) ? r[i] : +r[i]]))); };
+const K = { km: leer("k_kmedias"), fcm: leer("k_fcm"), sens: leer("k_sensibilidad") };
+fs.writeFileSync("data/resultados.js", "// Generado por scripts/actualizar_app.js. Solo casos confirmados, promedios sin truncar.\n// [clave, casos, defunciones, edad, comorbilidades, severidad, alta severidad, defunción]\nconst RES = " + JSON.stringify(RES) + ";\n// Selección de K y c (scripts/evaluar_k.py)\nconst SELK = " + JSON.stringify(K) + ";\n");
