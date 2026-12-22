@@ -1,0 +1,15 @@
+"""M4: comparación del exceso con las defunciones confirmadas, por perfil, por año y en municipios con datos suficientes. Uso: python scripts/mortalidad_comparacion.py"""
+import sys
+sys.argv = ["x", "resultados/nacional_2020_2022/r9.csv.gz"]
+src = open("scripts/mortalidad_exceso.py").read(); exec(src[:src.index("mu, yp = predecir([2015, 2016, 2017, 2018], [2019])")])
+B5 = [2015, 2016, 2017, 2018, 2019]; M = tabla(); m = M.reindex(Y.index); el = m.g_cinco.notna().to_numpy(); L = []; sims = {a: predecir(B5, [a]) for a in (2020, 2021, 2022)}; s3 = predecir(B5, [2020, 2021, 2022]); dg = r.groupby(["cvegeo", "anio"]).defunciones.sum().unstack(fill_value=0).reindex(Y.index, fill_value=0); ce = q[q.covid == 1].groupby(["cvegeo", "anio_ocur"]).n.sum().unstack(fill_value=0).reindex(Y.index, fill_value=0)
+gr = [("Todos", el)] + [(f"{n} P{g + 1}", (m[c] == g).to_numpy()) for n, c in (("Cinco variables", "g_cinco"), ("Edad y comorbilidades", "g_edadcom"), ("Sin letalidad", "g_sinlet")) for g in (0, 1)] + [(f"Excluidos (<30 casos)", ~el)]; qm = pd.qcut(m.marg, 5, labels=False); gr += [(f"Marginación Q{k + 1}", (qm == k).to_numpy()) for k in range(5)]; qr = pd.qcut(m.l_reg, 4, labels=False); gr += [(f"Registros Q{k + 1}", (qr == k).to_numpy()) for k in range(4)]; gr += [("Chiapas", el & (ent == "07")), ("Ciudad de México", ent == "09")]
+for a, (mu, yp), P in [(a, sims[a], [a]) for a in sims] + [("2020-2022", s3, [2020, 2021, 2022])]:
+    o = Y[P].sum(axis=1).to_numpy(); c = dg[P].sum(axis=1).to_numpy(); k = ce[P].sum(axis=1).to_numpy()
+    for n, i in gr:
+        p = pob[i].sum(); x = o[i].sum() - yp[i].sum(0); e = mu[i].sum(0).mean(); xm = o[i].sum() - e; L.append({"periodo": a, "grupo": n, "municipios": int(i.sum()), "exceso_100k": 1e5 * xm / p, "li": 1e5 * np.quantile(x, .025) / p, "ls": 1e5 * np.quantile(x, .975) / p, "p_pct": 100 * xm / e, "p_li": 100 * np.quantile(x, .025) / e, "p_ls": 100 * np.quantile(x, .975) / e, "certificadas_100k": 1e5 * k[i].sum() / p, "confirmadas_100k": 1e5 * c[i].sum() / p, "exceso_por_confirmada": xm / c[i].sum(), "epc_li": np.quantile(x, .025) / c[i].sum(), "epc_ls": np.quantile(x, .975) / c[i].sum(), "certificada_por_confirmada": k[i].sum() / c[i].sum(), "exceso_total": xm})
+L = pd.DataFrame(L); L.round(3).to_csv(A / "m4_comparacion.csv", index=False); print(L[L.periodo == "2020-2022"].drop(columns="periodo").round(2).to_string()); print(L[L.grupo.str.startswith("Cinco")].round(2)[["periodo", "grupo", "exceso_100k", "li", "ls", "p_pct", "confirmadas_100k", "exceso_por_confirmada"]].to_string())
+# diferencia entre perfiles con las mismas simulaciones
+o = Y[[2020, 2021, 2022]].sum(axis=1).to_numpy(); t = lambda i: 1e5 * (o[i].sum() - s3[1][i].sum(0)) / pob[i].sum(); D = []
+for n, c in (("Cinco variables", "g_cinco"), ("Edad y comorbilidades", "g_edadcom")): x = t((m[c] == 1).to_numpy()) - t((m[c] == 0).to_numpy()); D.append({"perfiles": n, "diferencia": x.mean(), "li": np.quantile(x, .025), "ls": np.quantile(x, .975)})
+pd.DataFrame(D).round(2).to_csv(A / "m4_diferencia.csv", index=False); print(D)

@@ -99,3 +99,7 @@ Carpeta `nacional_2020_2022/articulo/` (`scripts/analisis_final.py` y `scripts/f
 | `r3_temporal.csv` | Datos de un año contra la letalidad del siguiente |
 | `r3_simulacion.csv`, `r3_simulacion_supuestos.csv` | Escenarios **simulados** y sus supuestos |
 | `r3_pc1_anios.csv` | PC1 por año con el modelo de todo el periodo |
+| `r8.csv.gz`, `r9.csv.gz`, `r10_control.csv` (carpeta superior) | Pruebas por municipio y año, defunciones del INEGI y control de lectura |
+| `bootstrap_summary.csv`, `municipal_uncertainty.csv` | Bootstrap de pacientes, por réplica y por municipio |
+| `m4_comparacion.csv`, `m4_diferencia.csv`, `m4_exceso_municipio.csv` | Exceso de mortalidad por grupo, año y municipio |
+| `r3_pruebas_*.csv`, `r3_bym2_pruebas.csv`, `m4_bym2_todas_causas.csv` | Pruebas válidas y modelos con pruebas y con todas las defunciones |

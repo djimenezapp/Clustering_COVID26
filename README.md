@@ -70,12 +70,13 @@ Después de los pasos anteriores:
 3. `python scripts/revision3_simulacion.py`: escenarios simulados. No son datos reales.
 4. `python scripts/figuras_revision3.py figuras`: mapas de PC1, por año y gráfica de los modelos.
 
-**Pendiente**, con las salidas de `notebooks/Extraccion_Pacientes_y_Defunciones_INEGI.ipynb`:
+Con las salidas de `notebooks/Extraccion_Pacientes_y_Defunciones_INEGI.ipynb`:
 
-- `python scripts/bootstrap_pacientes.py <carpeta con r7_*.csv.gz> 1000`: bootstrap de pacientes con todo el análisis repetido.
-- `python scripts/mortalidad_exceso.py <r9.csv.gz>`: mortalidad en exceso con las defunciones registradas del INEGI.
+5. `python scripts/bootstrap_pacientes.py <carpeta con r7_*.csv.gz> 1000`: bootstrap de pacientes con todo el análisis repetido (minuto y medio). Los archivos `r7` no se publican aquí porque tienen un renglón por combinación de paciente; el notebook los genera.
+6. `python scripts/mortalidad_exceso.py resultados/nacional_2020_2022/r9.csv.gz` y `python scripts/mortalidad_comparacion.py`: mortalidad en exceso con las defunciones registradas del INEGI.
+7. `python scripts/revision3_pruebas.py`: modelos con pruebas de laboratorio y antígeno, y con todas las defunciones.
 
-Los dos scripts se probaron solo con datos sintéticos; todavía no hay resultados.
+El exceso de mortalidad de 2020 a 2022 es casi igual en los dos perfiles: 560 y 567 muertes por 100 mil habitantes. Las confirmadas son 279 y 162.
 
 ## Cómo leer los perfiles
 

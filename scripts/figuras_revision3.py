@@ -61,5 +61,24 @@ def anios3():
     ax[1].set_yticks([0, .5, 1]); ax[0].set_title("(a) Municipalities in P2 (%)", fontsize=8.2); ax[1].set_title("(b) Correlation of PC1 between years", fontsize=8.2); guardar("anios")
 
 
+def exceso():
+    """Mortalidad en exceso (INEGI) contra defunciones certificadas y confirmadas, por perfil y marginación."""
+    m = pd.read_csv(A / "m4_comparacion.csv"); m = m[m.periodo == "2020-2022"].set_index("grupo"); fig, ax = plt.subplots(1, 2, figsize=(ANCHO, 2.65), layout="constrained", width_ratios=[1.15, 1]); K = ["Cinco variables P1", "Cinco variables P2"]
+    for o, c, col, t in ((-.27, "exceso_100k", "#8a8f94", "Excess, all causes"), (0, "certificadas_100k", "#e9b949", "Certified as COVID-19"), (.27, "confirmadas_100k", AZ, "Confirmed by surveillance")):
+        v = m.loc[K, c].to_numpy(); ax[0].bar(np.arange(2) + o, v, .25, color=col, label=t); [ax[0].text(k + o, q + (62 if o < -.1 else 12), f"{q:.0f}", ha="center", fontsize=7) for k, q in enumerate(v)]
+        if o < -.1: ax[0].errorbar(np.arange(2) + o, v, [v - m.loc[K, "li"], m.loc[K, "ls"] - v], fmt="none", ecolor="#222", lw=.9, capsize=2)
+    ax[0].set_xticks([0, 1], ["P1, lower severity", "P2, higher severity"]); ax[0].set(ylim=(0, 900)); ax[0].set_title("(a) Deaths per 100,000, 2020–2022", fontsize=8.2); ax[0].legend(fontsize=6.8, frameon=False, loc="upper left", handlelength=1.1)
+    G = [f"Marginación Q{k}" for k in range(1, 6)]; v = m.loc[G]; ax[1].bar(range(5), v.exceso_por_confirmada, .62, color=[plt.cm.Blues(.35 + .13 * k) for k in range(5)]); ax[1].errorbar(range(5), v.exceso_por_confirmada, [v.exceso_por_confirmada - v.epc_li, v.epc_ls - v.exceso_por_confirmada], fmt="none", ecolor="#222", lw=.9, capsize=2); [ax[1].text(k, x.epc_ls + .1, f"{x.exceso_por_confirmada:.1f}", ha="center", fontsize=7) for k, x in enumerate(v.itertuples())]
+    ax[1].set_xticks(range(5), ["1\n(lowest)", "2", "3", "4", "5\n(highest)"]); ax[1].set(ylim=(0, 7)); ax[1].set_xlabel("Quintile of marginalization", fontsize=7.4); ax[1].set_title("(b) Excess deaths per confirmed death", fontsize=8.2); [a.tick_params(labelsize=7) for a in ax]; guardar("exceso")
+
+
+def mapa_incertidumbre():
+    """Frecuencia con la que cada municipio conserva su perfil al remuestrear pacientes."""
+    from matplotlib.colors import ListedColormap
+    g, e, n = base_mapa(); u = pd.read_csv(A / "municipal_uncertainty.csv", dtype={"cvegeo": str}); u = u[u.perfiles == "cinco"].set_index("cvegeo").frecuencia_conserva; B = [0, .6, .8, .95, .99, 1.01]; C = ["#7a1f1f", "#e08a4f", "#f1dfa8", "#9cc3d5", "#1f5f86"]; T_ = ["< 60%", "60–79%", "80–94%", "95–98%", "≥ 99%"]; k = pd.cut(u, B, right=False, labels=False); v = g.cvegeo.map(k); fig = plt.figure(figsize=(ANCHO, 3.75)); ax = fig.add_axes([0, 0, 1, 1])
+    g.plot(ax=ax, color=[C[int(x)] if x == x else (EX if c > 0 else SD) for x, c in zip(v, n.fillna(0))], edgecolor="#8b9298", linewidth=.08); e.boundary.plot(ax=ax, color="#111", linewidth=.4); limites(ax, g); ax.axis("off")
+    ax.legend(handles=[Patch(fc=c, ec="#777", lw=.4, label=f"{t} ({int((k == i).sum())})") for i, (c, t) in enumerate(zip(C, T_))] + [Patch(fc=EX, ec="#777", lw=.4, label="Fewer than 30 cases"), Patch(fc=SD, ec="#777", lw=.4, label="No confirmed cases")], title="Replicates that keep\nthe profile", title_fontsize=7.2, loc="lower left", fontsize=6.9, frameon=False, labelspacing=.3); fig.savefig(SALIDA / "mapa_incertidumbre.png", dpi=450); plt.close()
+
+
 if __name__ == "__main__":
-    for f in (anios3, bym2, mapa_pc1, mapa_anios): f(); print(f.__name__)
+    for f in (anios3, bym2, mapa_pc1, mapa_anios, exceso, mapa_incertidumbre): f(); print(f.__name__)
