@@ -40,6 +40,7 @@ La carpeta [`resultados/`](resultados/) tiene los indicadores y el modelo ya cal
 - `js/modelo.js`: PCA, K-means, Fuzzy C-means e índices de validez, sin librerías.
 - `js/mapa.js`: mapa municipal en canvas.
 - `js/app.js`: interfaz.
+- `js/visitas.js`: contador de visitas del sitio público (GoatCounter, sin cookies).
 - `data/`: base municipal nacional, resultados que abre la aplicación, contornos, cifras del artículo y consulta SQL.
 
 ## Repetir el análisis del artículo
