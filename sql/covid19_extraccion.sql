@@ -22,8 +22,7 @@ DECLARE @entidad int  = NULL;          -- NULL = nacional; 20 = Oaxaca
 DECLARE @inicio  date = '2020-01-01';  -- por fecha de inicio de síntomas
 DECLARE @fin     date = '2023-12-31';  -- para 2020-2022 usa '2022-12-31'
 
-/* ---------- Informativo: tamaño de todas las tablas de COVID ----------
-   Busca aquí 14,732,296, 2,759,677 y 58,497. */
+/* ---------- Informativo: tamaño de todas las tablas de COVID ---------- */
 SELECT t.name AS tabla, SUM(p.rows) AS registros
 FROM sys.tables AS t
 JOIN sys.partitions AS p ON p.object_id = t.object_id AND p.index_id IN (0, 1)
@@ -83,10 +82,7 @@ BEGIN
     SET @anio += 1;
 END;
 
-/* ---------- R0. ¿De dónde salen las cifras del artículo? ----------
-   Compara n con 14,732,296 (Tabla de perfiles), 2,759,677 (figuras de
-   comorbilidades) y 58,497 (resumen, histogramas). El renglón correcto de
-   58,497 debe dar además edad 59.25, comorbilidades 1.86 y severidad 1.96. */
+/* ---------- R0. Tamaño y promedios de cada población ---------- */
 SELECT
     v.poblacion,
     COUNT(*)                              AS n,
@@ -124,7 +120,7 @@ SELECT
     AVG(CAST(edad      AS float))    AS edad_media,
     AVG(CAST(n_comorb  AS float))    AS n_comorb_media,
     AVG(CAST(severidad AS float))    AS severidad_media,
-    -- "alta severidad" = índice >= 2; cámbialo si tu definición es otra
+    -- "alta severidad" = índice >= 2; neumonía, UCI o intubación, al menos dos
     AVG(CASE WHEN severidad >= 2 THEN 1.0E0 ELSE 0.0E0 END) AS p_alta_severidad,
     AVG(CAST(defun     AS float))    AS p_defuncion,
     AVG(CAST(hosp      AS float))    AS p_hospitalizado,

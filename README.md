@@ -6,7 +6,9 @@ Versión archivada: v.1.0.0, https://doi.org/10.5281/zenodo.25539620
 
 ## Cómo abrirla
 
-Abre `index.html` en el navegador. No necesita servidor, instalación ni conexión a internet.
+En línea: https://djimenezapp.github.io/Clustering_COVID26/
+
+También puedes descargar el repositorio. Abre `index.html` en el navegador. No necesita servidor, instalación ni conexión a internet.
 
 ## Secciones
 
