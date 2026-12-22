@@ -1,0 +1,3 @@
+perfil,municipios,casos,defunciones,edad_media,n_comorb_media,severidad_media,p_alta_severidad,letalidad_pct,p_hospitalizado,mediana_casos,mediana_incidencia_100k,incidencia_100k,defunciones_100k,poblacion,p_hipertension,p_diabetes,p_obesidad,p_tabaquismo,p_asma,p_cardiovascular,p_renal_cronica,p_epoc,p_inmusupr
+P1,1307,7139569,312304,39.82036,0.40215,0.08668,0.01242,4.37427,0.09452,553.0,2860.42589,6370.67656,278.67296,112049622.0,0.11709,0.08591,0.09479,0.05475,0.01874,0.00975,0.00914,0.00647,0.00553
+P2,576,120505,18492,45.5882,0.69029,0.32644,0.05195,15.34542,0.32055,103.5,920.08874,1052.99883,161.52404,11430497.0,0.20344,0.17437,0.15829,0.05182,0.01938,0.02165,0.02636,0.02351,0.01147

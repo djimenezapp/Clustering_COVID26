@@ -35,7 +35,7 @@ const Modelo = (() => {
   }
 
   // arranque: "km++" centros alejados entre sí; "km" municipios al azar; "cm" partición inicial al azar (C-means)
-  function kmedias(P, k, semilla = 1, inicios = 30, arranque = "km++") {
+  function kmedias(P, k, semilla = 1, inicios = k < 4 ? 150 : 30, arranque = "km++") {
     let mejor = null;
     for (let ini = 0; ini < inicios; ini++) {
       const r = azar(semilla * 1000 + ini); let C = [P[Math.floor(r() * P.length)].slice()]; const dm = P.map(x => d2(x, C[0]));
@@ -100,7 +100,7 @@ const Modelo = (() => {
     return m === e ? 1 : (i - e) / (m - e);
   }
 const ALGORITMOS = { "km": "K-means", "km++": "K-means++", "cm": "C-means", "fcm": "Fuzzy C-means" };
-  const agrupar = (P, k, alg = "km++", m = 2, semilla = 1, inicios = 30) => alg === "fcm" ? fcm(P, k, m, semilla, Math.min(3, inicios)) : kmedias(P, k, semilla, inicios, alg);
+  const agrupar = (P, k, alg = "km++", m = 2, semilla = 1, inicios = k < 4 ? 150 : 30) => alg === "fcm" ? fcm(P, k, m, semilla, Math.min(3, inicios)) : kmedias(P, k, semilla, inicios, alg);
   // Acuerdo medio entre arranques distintos
   const estabilidad = (P, k, r = 6, alg = "km++", m = 2) => { const g = []; for (let s = 1; s <= r; s++) g.push(agrupar(P, k, alg, m, s * 37, 1).g); const v = []; for (let i = 0; i < r; i++) for (let j = i + 1; j < r; j++) v.push(ari(g[i], g[j])); return media(v); };
 

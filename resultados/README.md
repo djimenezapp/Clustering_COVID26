@@ -57,3 +57,17 @@ node scripts/actualizar_app.js
 ```
 
 Tarda unos minutos como máximo, porque parte de `r1.csv` y no de los registros originales.
+
+## Análisis final del artículo
+
+Carpeta `nacional_2020_2022/articulo/` (`scripts/analisis_final.py` y `scripts/figuras.py`):
+
+| Archivo | Contenido |
+|---|---|
+| `municipios.csv` | Indicadores, perfiles (K = 2 y 3), pertenencia, incidencia y LISA por municipio. Se une a QGIS por `cvegeo` |
+| `cuatro_algoritmos.csv` | Perfil de cada municipio con los cuatro algoritmos, K = 2 |
+| `perfiles_km2.csv`, `perfiles_km3.csv`, `perfiles_fcm2.csv`, `perfiles_fcm3.csv` | Resumen de cada perfil |
+| `moran.csv`, `entidades.csv` | Autocorrelación espacial y resumen por entidad |
+| `pca.csv`, `correlaciones.csv` | Componentes y correlaciones |
+| `prevalencias.csv`, `pares.csv` | Comorbilidades de los casos confirmados |
+| `numeros.json` | Demás cifras citadas en el texto |

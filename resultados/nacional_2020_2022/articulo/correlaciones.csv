@@ -1,0 +1,6 @@
+,edad_media,n_comorb_media,severidad_media,p_alta_severidad,p_defuncion
+edad_media,1.0,0.7113,0.6576,0.4409,0.7009
+n_comorb_media,0.7113,1.0,0.6159,0.431,0.6359
+severidad_media,0.6576,0.6159,1.0,0.7733,0.8657
+p_alta_severidad,0.4409,0.431,0.7733,1.0,0.6015
+p_defuncion,0.7009,0.6359,0.8657,0.6015,1.0

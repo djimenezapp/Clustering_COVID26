@@ -11,11 +11,13 @@ Abre `index.html` en el navegador. No necesita servidor, instalación ni conexi�
 | Sección | Contenido |
 |---|---|
 | Inicio | Resumen y mapa de los perfiles |
-| Datos | Poblaciones usadas, variables, prevalencias y diccionario |
-| Modelo | PCA, selección de K, perfiles y Fuzzy C-means |
+| Datos | Selección de registros, distribuciones, prevalencias y diccionario |
+| Modelo | PCA, perfiles, detección de casos, Moran, LISA y entidades |
+| Elegir K | Índices de validez por algoritmo |
+| Benchmark | K-means, K-means++, C-means y Fuzzy C-means |
 | Mapa | Capas por municipio, con búsqueda y filtro por entidad |
 | Laboratorio | Repite el análisis con los CSV de la consulta SQL |
-| Figuras | Figuras del manuscrito y su estado |
+| Figuras | Figuras del artículo |
 | Pendientes | Lista de trabajo y consulta para SQL Server |
 
 ## Recalcular con datos nuevos
@@ -37,9 +39,22 @@ La carpeta [`resultados/`](resultados/) tiene los indicadores y el modelo ya cal
 - `js/app.js`: interfaz.
 - `data/`: base municipal nacional, resultados que abre la aplicación, contornos, cifras del artículo y consulta SQL.
 
+## Repetir el análisis del artículo
+
+Desde la carpeta del repositorio, con Python (`pip install numpy pandas scikit-learn scipy matplotlib geopandas libpysal esda`) y Node:
+
+1. `python scripts/evaluar_k.py`: número de grupos.
+2. `python scripts/benchmark.py`: comparación de los cuatro algoritmos.
+3. `python scripts/analisis_final.py`: perfiles, detección, Moran y LISA.
+4. `python scripts/figuras.py figuras`: figuras y mapas del artículo.
+5. `node scripts/actualizar_app.js`: datos de la aplicación.
+
+## Cómo leer los perfiles
+
+Describen la severidad de los casos **confirmados**, no el riesgo de la población. El perfil de mayor letalidad tiene menos casos confirmados y menos defunciones confirmadas por habitante, lo que es compatible con poca detección.
+
 ## Fuentes
 
 - Datos abiertos de COVID-19, Dirección General de Epidemiología, Secretaría de Salud.
 - Marco Geoestadístico 2020.
-
-La base municipal nacional incluida tiene promedios truncados a enteros. Sus resultados son provisionales hasta repetir la consulta.
+- Población: Censo de Población y Vivienda 2020, INEGI.

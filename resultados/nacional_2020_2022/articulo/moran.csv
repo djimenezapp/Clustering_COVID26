@@ -1,0 +1,9 @@
+variable,I,z,p
+PC1,0.4139,28.1755,0.0001
+Membership in high-risk profile,0.3366,22.758,0.0001
+Mean age,0.3781,25.346,0.0001
+Mean comorbidities,0.456,31.3117,0.0001
+Mean severity,0.4319,29.851,0.0001
+High-severity proportion,0.2995,19.9905,0.0001
+Case-fatality,0.4398,29.7989,0.0001
+"Case-fatality, empirical Bayes",0.4773,32.1285,0.0001
