@@ -2,6 +2,8 @@
 
 Aplicación web de apoyo al artículo *Unsupervised Clinical Clustering for Spatial Stratification of COVID-19 Severity in Mexico* (D. Jiménez-Alcantar, S. V. Chapa-Vergara y S. Mendoza, Cinvestav).
 
+Versión archivada: v.1.0.0, https://doi.org/10.5281/zenodo.25539620
+
 ## Cómo abrirla
 
 Abre `index.html` en el navegador. No necesita servidor, instalación ni conexión a internet.
