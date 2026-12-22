@@ -52,17 +52,20 @@ Desde la carpeta del repositorio, con Python (`pip install -r requirements.txt`)
 7. `python scripts/figuras.py figuras`: figuras y mapas del artículo.
 8. `node scripts/actualizar_app.js`: datos de la aplicación.
 
-### Pendiente: validación por año y datos desconocidos
+### Validación por año, datos desconocidos y pruebas
 
-1. Corre `notebooks/Extraccion_Temporal_y_Faltantes_COVID.ipynb` en Colab.
-2. Copia `r4.csv.gz` a `resultados/nacional_2020_2022/`.
-3. Corre `python scripts/revision_m1_m4.py resultados/nacional_2020_2022`.
+1. `notebooks/Extraccion_Temporal_y_Faltantes_COVID.ipynb` en Colab genera `r4.csv.gz`, `r5.csv.gz` y `r6_lectura.csv`. Ya están en `resultados/nacional_2020_2022/`.
+2. `python scripts/revision_m1_m4.py resultados/nacional_2020_2022`: perfiles por año, códigos 98 y 99, y personas evaluadas.
+3. `python scripts/revision_m1_detalle.py`: persistencia entre años, letalidad estandarizada por año y edad, y prueba fuera de tiempo.
+4. `python scripts/por_anio_app.py`: perfil por año para la aplicación.
 
-El script está probado con Oaxaca (`resultados/oaxaca_2020_2022/articulo/`). Todavía no hay resultados nacionales.
+Córrelos antes de `figuras.py`. `resultados/oaxaca_2020_2022/articulo/` guarda la prueba inicial con Oaxaca.
 
 ## Cómo leer los perfiles
 
-Describen la severidad de los casos **confirmados**, no el riesgo de la población. El perfil de mayor letalidad tiene menos casos confirmados y menos defunciones confirmadas por habitante, lo que es compatible con poca detección.
+Describen la severidad de los casos **confirmados**, no el riesgo de la población. El perfil de mayor letalidad tiene menos casos confirmados y menos defunciones confirmadas por habitante, lo que es compatible con poca detección. Al considerar el año, la edad, las personas evaluadas y la población, la razón de letalidad entre perfiles baja de 3.51 a 1.04 (intervalo de 95 %: 0.94 a 1.15).
+
+También son de un periodo: la correlación de PC1 es de 0.57 entre 2020 y 2021, y de 0.27 entre 2020 y 2022. No son una característica permanente del municipio.
 
 ## Fuentes
 

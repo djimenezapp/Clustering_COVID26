@@ -223,6 +223,21 @@ def cuartiles():
     ax[0].legend(fontsize=7.5, frameon=False); guardar("cuartiles")
 
 
+def anios():
+    """Validación por año: proporción en P2, persistencia de PC1 y razón de letalidad estandarizada."""
+    y = pd.read_csv(A / "m1_por_anio.csv"); e = pd.read_csv(A / "m1_persistencia.csv").query("minimo == 30"); m = pd.read_csv(A / "m1_estandarizada_modelos.csv"); m = m[m.perfiles.str.startswith("Main")].set_index("modelo"); CL = "#e9b949"
+    fig, ax = plt.subplots(1, 3, figsize=(ANCHO, 2.5), layout="constrained", width_ratios=[1, 1, 1.15])
+    for o, c, col, t in ((-.2, "p2_propio", AZ, "Own scale"), (.2, "p2_comun", CL, "Common scale")):
+        v = (100 * y[c] / y.elegibles).to_numpy(); ax[0].bar(np.arange(3) + o, v, .38, color=col, label=t); [ax[0].text(k + o, q + 1.2, f"{q:.0f}", ha="center", fontsize=6.8) for k, q in enumerate(v)]
+    ax[0].set_xticks(range(3), y.anio); ax[0].set(ylim=(0, 88)); ax[0].set_title("(a) Municipalities\nin P2 (%)", fontsize=8); ax[0].legend(fontsize=6.6, frameon=False, loc="upper right", handlelength=1.1)
+    for o, c, col, t in ((-.2, "rho_pc1", AZ, "Observed"), (.2, "rho_sin_cambio", "#c3ced5", "If nothing changed")):
+        v = e[c].to_numpy(); ax[1].bar(np.arange(3) + o, v, .38, color=col, label=t); [ax[1].text(k + o, q + .015, f"{q:.2f}", ha="center", fontsize=6.4) for k, q in enumerate(v)]
+    ax[1].set_xticks(range(3), [f"{a}–\n{b}" for a, b in zip(e.de, e.a)]); ax[1].set(ylim=(0, 1.38)); ax[1].set_yticks([0, .5, 1]); ax[1].set_title("(b) Correlation of PC1\nbetween years", fontsize=8); ax[1].legend(fontsize=6.6, frameon=False, loc="upper right", handlelength=1.1)
+    L = [("Crude", "Crude"), ("Standardized by year", "By year"), ("Standardized by year and age", "By year\nand age"), ("+ testing and population", "+ testing,\npopulation")]
+    for k, (n, t) in enumerate(L): x = m.loc[n]; ax[2].plot([x.li_ent, x.ls_ent], [3 - k] * 2, color=AZ, lw=1.5); ax[2].plot(x.razon, 3 - k, "o", color=AZ, ms=4.5); ax[2].text(max(x.razon, 1.4), 3.17 - k, f"{x.razon:.2f}", ha="center", fontsize=6.8)
+    ax[2].axvline(1, color=RO, lw=.9, ls="--"); ax[2].set_yticks([3, 2, 1, 0], [t for _, t in L]); ax[2].set(xlim=(.7, 5), ylim=(-.4, 3.55)); ax[2].set_title("(c) Case-fatality ratio,\nP2 against P1", fontsize=8); [a.tick_params(labelsize=7) for a in ax]; guardar("anios")
+
+
 if __name__ == "__main__":
     # los cuatro algoritmos: mejor de 200 arranques
     from benchmark import ALG
@@ -230,4 +245,4 @@ if __name__ == "__main__":
     for n, f in ALG.items():
         g = min((f(P, 2, np.random.default_rng(s)) for s in range(200)), key=lambda r: r[1])[0]; L = [d.total_defunciones[g == j].sum() / d.total_casos[g == j].sum() for j in (0, 1)]; o[n] = np.where(g == int(np.argmax(L)), 2, 1)
     pd.DataFrame(o).to_csv(A / "cuatro_algoritmos.csv", index=False); print({n: int((v == 2).sum()) for n, v in o.items() if n != "cvegeo"})
-    for f in (flujo, registros, pacientes, comorbilidades, histogramas, correlacion, cargas, seleccion, plano, perfiles, deteccion, mapas, entidades, cuartiles, mapa_detalle, marginacion): f(); print(f.__name__)
+    for f in (flujo, registros, pacientes, comorbilidades, histogramas, correlacion, cargas, seleccion, plano, perfiles, deteccion, mapas, entidades, cuartiles, mapa_detalle, marginacion, anios): f(); print(f.__name__)

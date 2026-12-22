@@ -1,0 +1,33 @@
+perfiles,modelo,razon,li,ls,li_ent,ls_ent,moran_res,p_moran
+Main profiles (five variables),Crude,3.5067,3.1874,3.8581,2.6154,4.7018,0.3796,0.0001
+Main profiles (five variables),Standardized by year,2.7464,2.5093,3.0058,2.0522,3.6754,0.4029,0.0001
+Main profiles (five variables),Standardized by year and age,1.7534,1.6238,1.8934,1.3565,2.2665,0.4447,0.0001
+Main profiles (five variables),+ incidence and population,0.9781,0.9236,1.0359,0.824,1.1611,0.3907,0.0001
+Main profiles (five variables),+ testing and population,1.0389,0.9827,1.0983,0.9417,1.1461,0.3759,0.0001
+Main profiles (five variables),+ marginalization and rurality,1.5824,1.4548,1.7212,1.3739,1.8225,0.4517,0.0001
+Main profiles (five variables),"+ testing, population, marginalization, and rurality",1.055,0.9986,1.1146,0.9667,1.1513,0.3564,0.0001
+Main profiles (five variables),+ spatial term,1.0531,1.0027,1.1061,0.9782,1.1338,0.0717,0.0002
+Profiles without case-fatality,Crude,3.1734,2.8883,3.4866,2.3164,4.3474,0.3856,0.0001
+Profiles without case-fatality,Standardized by year,2.5415,2.3256,2.7775,1.8789,3.4378,0.4089,0.0001
+Profiles without case-fatality,Standardized by year and age,1.6966,1.5739,1.8288,1.3137,2.1909,0.4477,0.0001
+Profiles without case-fatality,+ incidence and population,0.9724,0.9198,1.0279,0.8279,1.142,0.3902,0.0001
+Profiles without case-fatality,+ testing and population,1.0275,0.9736,1.0844,0.9389,1.1245,0.3766,0.0001
+Profiles without case-fatality,+ marginalization and rurality,1.5329,1.4127,1.6632,1.3415,1.7515,0.4545,0.0001
+Profiles without case-fatality,"+ testing, population, marginalization, and rurality",1.0418,0.9878,1.0988,0.961,1.1295,0.3572,0.0001
+Profiles without case-fatality,+ spatial term,1.041,0.9927,1.0917,0.9711,1.116,0.0728,0.0002
+Profiles from age and comorbidities,Crude,2.8765,2.6266,3.1501,2.1287,3.8869,0.4152,0.0001
+Profiles from age and comorbidities,Standardized by year,2.2938,2.1055,2.499,1.6954,3.1035,0.43,0.0001
+Profiles from age and comorbidities,Standardized by year and age,1.4902,1.3854,1.603,1.1402,1.9477,0.4679,0.0001
+Profiles from age and comorbidities,+ incidence and population,0.9086,0.8617,0.958,0.794,1.0397,0.3885,0.0001
+Profiles from age and comorbidities,+ testing and population,0.9473,0.8996,0.9976,0.8667,1.0354,0.3759,0.0001
+Profiles from age and comorbidities,+ marginalization and rurality,1.3246,1.222,1.4358,1.1226,1.563,0.4708,0.0001
+Profiles from age and comorbidities,"+ testing, population, marginalization, and rurality",0.966,0.9177,1.0168,0.8947,1.0429,0.3568,0.0001
+Profiles from age and comorbidities,+ spatial term,0.9649,0.9217,1.0101,0.9104,1.0226,0.0734,0.0002
+Profiles adjusted for year,Crude,3.4889,3.1541,3.8593,2.5407,4.7911,0.3731,0.0001
+Profiles adjusted for year,Standardized by year,2.8475,2.5916,3.1287,2.1022,3.8571,0.3877,0.0001
+Profiles adjusted for year,Standardized by year and age,1.7999,1.6616,1.9498,1.3858,2.3378,0.435,0.0001
+Profiles adjusted for year,+ incidence and population,1.0161,0.9582,1.0776,0.8593,1.2016,0.3897,0.0001
+Profiles adjusted for year,+ testing and population,1.0645,1.0055,1.127,0.9526,1.1896,0.3741,0.0001
+Profiles adjusted for year,+ marginalization and rurality,1.6216,1.487,1.7683,1.4032,1.8739,0.4428,0.0001
+Profiles adjusted for year,"+ testing, population, marginalization, and rurality",1.0806,1.0214,1.1433,0.9766,1.1957,0.3545,0.0001
+Profiles adjusted for year,+ spatial term,1.0733,1.0206,1.1287,0.9884,1.1655,0.0705,0.0002

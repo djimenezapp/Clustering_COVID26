@@ -1,0 +1,8 @@
+{
+ "municipios_mas_10pct_incompletos": 23,
+ "spearman": {
+  "evaluadas_100k": -0.6214,
+  "positividad": -0.0108,
+  "letalidad": 1.0
+ }
+}

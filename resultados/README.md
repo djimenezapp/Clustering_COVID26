@@ -73,3 +73,17 @@ Carpeta `nacional_2020_2022/articulo/` (`scripts/analisis_final.py` y `scripts/f
 | `sin_variable.csv`, `tamano.csv`, `cuartil_perfil.csv`, `momios.csv`, `por_anio.csv` | Efecto de cada variable, tamaño del municipio, detección y periodo |
 | `lisa_perfil.csv`, `ll_entidad.csv`, `ambiguos.csv` | Agrupamientos locales y municipios de asignación dudosa |
 | `numeros.json`, `adicional.json` | Demás cifras citadas en el texto |
+
+### Por año, desconocidos y pruebas
+
+| Archivo | Contenido |
+|---|---|
+| `r4.csv.gz` | Municipio × año de inicio de síntomas × grupo de edad, con pruebas y códigos 97, 98 y 99 |
+| `r5.csv.gz` | Municipio × mes |
+| `r6_lectura.csv` | Registros y fecha de actualización de cada archivo |
+| `articulo/m1_por_anio.csv`, `m1_transiciones.csv` | Perfiles por año, en escala propia y común |
+| `articulo/m1_persistencia.csv` | Correlación entre años y la esperada si solo hubiera error de muestreo |
+| `articulo/m1_estandarizada_modelos.csv` | Razón de letalidad entre perfiles, estandarizada por año y edad |
+| `articulo/m1_fuera_de_tiempo.csv` | Perfil de un año contra las defunciones de otro |
+| `articulo/m4_desconocidos.csv`, `m4_sensibilidad.csv` | Códigos 98 y 99, y su efecto |
+| `articulo/m5_pruebas*.csv` | Personas evaluadas y positividad |

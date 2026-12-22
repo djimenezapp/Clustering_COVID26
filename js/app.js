@@ -106,7 +106,8 @@ const cacheK = {}, corte = (v, c) => c.findIndex(x => v < x) < 0 ? c.length : c.
 const cuatroK = k => cacheK[k] ||= (() => { const R = comparar(pcaN.puntos, NAL, k, 2), o = { k, u: [], dif: [], R: {} }; R.forEach(x => { const por = []; NAL.forEach((f, j) => { por[f.i] = x.r.perfil[j]; }); o.R[x.a] = { n: x.n, por, tabla: x.r.tabla }; }); const fz = R.find(x => x.a === "fcm"); NAL.forEach((f, j) => { o.u[f.i] = fz.g.max[j]; o.dif[f.i] = new Set(R.map(x => x.r.perfil[j])).size > 1 ? 2 : 1; }); return o; })();
 const CD = { 1: "#c9d6df", 2: "#d8343c" };
 const tipLab = i => lab && lab.por[i] ? [nombre(i), `Perfil ${lab.por[i]} de ${lab.k} · pertenencia ${lab.u[i].toFixed(2)}`, `Casos: ${fmt(lab.fila[i].casos)} · defunciones: ${fmt(lab.fila[i].def)}`, `Edad ${fmt(lab.fila[i].x[0], 1)} · comorbilidades ${fmt(lab.fila[i].x[1], 2)}`] : [nombre(i), "Fuera del análisis (pocos casos o sin datos)"];
-const tip4 = i => filN[i] ? [nombre(i), ALGS.map(([v, n]) => `${n}: P${M4.R[v].por[i]}`).join(" · "), `Pertenencia difusa: ${M4.u[i].toFixed(2)}`, `Casos: ${fmt(filN[i].casos)} · letalidad: ${fmt(100 * filN[i].x[4], 1)} %`, `Casos por 100 mil habitantes: ${fmt(inc(filN[i]))}`, `Edad ${fmt(filN[i].x[0], 1)} · comorbilidades ${fmt(filN[i].x[1], 2)}`] : [nombre(i), "Menos de 30 casos confirmados o sin datos"];
+const porAnio = i => { const a = ANIOS[MUN.cve[i]]; return a ? [`Perfil por año: ${[...a[0]].map((p, j) => `${2020 + j} ${+p ? "P" + p : "sin datos suficientes"}`).join(" · ")}`, ...(a[1] ? [`Personas evaluadas por 100 mil habitantes: ${fmt(a[1])}`] : [])] : []; };
+const tip4 = i => filN[i] ? [nombre(i), ALGS.map(([v, n]) => `${n}: P${M4.R[v].por[i]}`).join(" · "), `Pertenencia difusa: ${M4.u[i].toFixed(2)}`, `Casos: ${fmt(filN[i].casos)} · letalidad: ${fmt(100 * filN[i].x[4], 1)} %`, `Casos por 100 mil habitantes: ${fmt(inc(filN[i]))}`, `Edad ${fmt(filN[i].x[0], 1)} · comorbilidades ${fmt(filN[i].x[1], 2)}`, ...porAnio(i)] : [nombre(i), "Menos de 30 casos confirmados o sin datos"];
 const colorG = i => capa === "lab" ? lab && colP(lab.por[i], lab.k) : capa === "lisa" ? lisa[i] ? LIS[lisa[i]][0] : null : !filN[i] ? null : capa === "u" ? AZ[corte(M4.u[i], CU)] : capa === "inc" ? inc(filN[i]) == null ? null : AZ[corte(inc(filN[i]), CI)] : capa === "casos" ? AZ[corte(filN[i].casos, CC)] : capa === "dif" ? CD[M4.dif[i]] : colP(M4.R[capa].por[i], mk);
 $("mapaK").innerHTML = [2, 3, 4, 5, 6, 7, 8, 9].map(k => `<option>${k}</option>`).join("");
 $("capa").innerHTML = `<optgroup label="Capas">${ALGS.map(([v, n]) => `<option value="${v}">${n}</option>`).join("")}<option value="dif">Municipios donde no coinciden</option><option value="u">Fuerza de pertenencia (Fuzzy C-means)</option><option value="lisa">Agrupamientos locales (LISA)</option><option value="inc">Casos por 100 mil habitantes</option><option value="casos">Casos confirmados</option></optgroup>`;
@@ -199,14 +200,19 @@ $("labKs").onclick = () => ocupado("Comparando K de 2 a 10…", () => { const { 
 $("labTex").onclick = () => copiar("\\begin{tabular}{lrrrrrrr}\n\\toprule\nProfile & Municipalities & Cases & Mean age & Comorb. & Severity & High-sev. (\\%) & Deaths (\\%) \\\\\n\\midrule\n" + lab.tabla.map(t => `P${t.p} & ${t.mun.toLocaleString("en-US")} & ${t.casos.toLocaleString("en-US")} & ${t.medias[0].toFixed(1)} & ${t.medias[1].toFixed(2)} & ${t.medias[2].toFixed(2)} & ${(100 * t.medias[3]).toFixed(1)} & ${t.def.toFixed(1)} \\\\`).join("\n") + "\n\\bottomrule\n\\end{tabular}", "labCo");
 $("labCsv").onclick = () => copiar("cvegeo,perfil,pertenencia_max\n" + MUN.cve.map((c, i) => lab.por[i] ? `${c},${lab.por[i]},${lab.u[i].toFixed(4)}` : null).filter(Boolean).join("\n"), "labCo");
 
+// ---------- año, edad y pruebas (resultados/nacional_2020_2022/articulo: m1_estandarizada_modelos, m1_por_anio, m1_persistencia, m5_pruebas) ----------
+barras("razLet", [["Sin ajustar", 3.51], ["Mismo año", 2.75], ["Mismo año y edad", 1.75], ["Más pruebas y población", 1.04]], { dec: 2 });
+barras("evalP", [["P1", 6662, "", colP(1, 2)], ["P2", 2190, "", colP(2, 2)]]);
+barras("anioP2", [["2020", 66.4], ["2021", 31.2], ["2022", 1.8]], { dec: 1, suf: " %" });
+barras("anioR", [["2020 y 2021", .57], ["2021 y 2022", .5], ["2020 y 2022", .27]], { dec: 2 });
 // ---------- figuras y pendientes ----------
-const VIVO = { 10: [2, "km"], 12: [3, "km"], 13: [2, "u"], 14: [2, "lisa"] };
+const VIVO = { 11: [2, "km"], 13: [3, "km"], 14: [2, "u"], 15: [2, "lisa"] };
 $("figs").addEventListener("click", e => { const v = VIVO[e.target.dataset?.vivo]; if (!v) return; $("mapaK").value = mk = v[0]; $("capa").value = capa = v[1]; verK(); setTimeout(() => $("titG").scrollIntoView(), 60); });
 $("figs").innerHTML = ART.figuras.map((f, i) => { const s = `img/figuras/f${String(i + 1).padStart(2, "0")}.jpg`; return `<figure><a href="${s}"><img src="${s}" alt="Figura ${i + 1}: ${f[0]}" loading="lazy"></a><figcaption><b>Figura ${i + 1}. ${f[0]}</b><br>${f[1]}${VIVO[i] ? ` <a href="#mapa" data-vivo="${i}">Abrir el mapa interactivo</a>` : ""}</figcaption></figure>`; }).join("");
-let hechos = new Set(); try { hechos = new Set(JSON.parse(leer("pc19-pendientes-4", JSON.stringify(ART.listos)))); } catch {}
+let hechos = new Set(); try { hechos = new Set(JSON.parse(leer("pc19-pendientes-5", JSON.stringify(ART.listos)))); } catch {}
 const avance = () => { const n = ART.pendientes.filter(p => hechos.has(p[0])).length; $("avance").textContent = `${n} de ${ART.pendientes.length} listos.`; };
 $("pend").innerHTML = ART.pendientes.map(p => `<li><label><input type="checkbox" id="p-${p[0]}" ${hechos.has(p[0]) ? "checked" : ""}><span><b>${p[1]}</b><span>${p[2]}</span></span></label></li>`).join("");
-$("pend").onchange = e => { const k = e.target.id.slice(2); e.target.checked ? hechos.add(k) : hechos.delete(k); guardar("pc19-pendientes-4", JSON.stringify([...hechos])); avance(); }; avance();
+$("pend").onchange = e => { const k = e.target.id.slice(2); e.target.checked ? hechos.add(k) : hechos.delete(k); guardar("pc19-pendientes-5", JSON.stringify([...hechos])); avance(); }; avance();
 $("cambios").innerHTML = ART.cambios.map(c => `<li style="margin-bottom:10px">${c}</li>`).join("");
 $("sql").textContent = SQL; $("copiaSql").onclick = () => copiar(SQL, "sqlE");
 
