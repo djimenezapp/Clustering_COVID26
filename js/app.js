@@ -203,10 +203,10 @@ $("labCsv").onclick = () => copiar("cvegeo,perfil,pertenencia_max\n" + MUN.cve.m
 const VIVO = { 10: [2, "km"], 11: [3, "km"], 12: [2, "u"], 13: [2, "lisa"] };
 $("figs").addEventListener("click", e => { const v = VIVO[e.target.dataset?.vivo]; if (!v) return; $("mapaK").value = mk = v[0]; $("capa").value = capa = v[1]; verK(); setTimeout(() => $("titG").scrollIntoView(), 60); });
 $("figs").innerHTML = ART.figuras.map((f, i) => { const s = `img/figuras/f${String(i + 1).padStart(2, "0")}.jpg`; return `<figure><a href="${s}"><img src="${s}" alt="Figura ${i + 1}: ${f[0]}" loading="lazy"></a><figcaption><b>Figura ${i + 1}. ${f[0]}</b><br>${f[1]}${VIVO[i] ? ` <a href="#mapa" data-vivo="${i}">Abrir el mapa interactivo</a>` : ""}</figcaption></figure>`; }).join("");
-let hechos = new Set(); try { hechos = new Set(JSON.parse(leer("pc19-pendientes-2", JSON.stringify(ART.listos)))); } catch {}
+let hechos = new Set(); try { hechos = new Set(JSON.parse(leer("pc19-pendientes-3", JSON.stringify(ART.listos)))); } catch {}
 const avance = () => { const n = ART.pendientes.filter(p => hechos.has(p[0])).length; $("avance").textContent = `${n} de ${ART.pendientes.length} listos.`; };
 $("pend").innerHTML = ART.pendientes.map(p => `<li><label><input type="checkbox" id="p-${p[0]}" ${hechos.has(p[0]) ? "checked" : ""}><span><b>${p[1]}</b><span>${p[2]}</span></span></label></li>`).join("");
-$("pend").onchange = e => { const k = e.target.id.slice(2); e.target.checked ? hechos.add(k) : hechos.delete(k); guardar("pc19-pendientes-2", JSON.stringify([...hechos])); avance(); }; avance();
+$("pend").onchange = e => { const k = e.target.id.slice(2); e.target.checked ? hechos.add(k) : hechos.delete(k); guardar("pc19-pendientes-3", JSON.stringify([...hechos])); avance(); }; avance();
 $("cambios").innerHTML = ART.cambios.map(c => `<li style="margin-bottom:10px">${c}</li>`).join("");
 $("sql").textContent = SQL; $("copiaSql").onclick = () => copiar(SQL, "sqlE");
 

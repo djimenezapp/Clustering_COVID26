@@ -1,6 +1,6 @@
 # Perfiles clínicos municipales de COVID-19 en México
 
-Aplicación web de apoyo al artículo *Unsupervised Clinical Clustering for Spatial Stratification of COVID-19 Risk in Mexico* (D. Jiménez-Alcantar, S. V. Chapa-Vergara y S. Mendoza, Cinvestav).
+Aplicación web de apoyo al artículo *Unsupervised Clinical Clustering for Spatial Stratification of COVID-19 Severity in Mexico* (D. Jiménez-Alcantar, S. V. Chapa-Vergara y S. Mendoza, Cinvestav).
 
 ## Cómo abrirla
 
