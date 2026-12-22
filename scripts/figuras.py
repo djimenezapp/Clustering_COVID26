@@ -26,29 +26,63 @@ def guardar(n):
     plt.savefig(SALIDA / f"{n}.png"); plt.close()
 
 
+ANCHO = 5.2   # ancho de la caja de texto de la plantilla, en pulgadas: lo que se ve aquí es el tamaño impreso
+
+
 def flujo():
-    F = [("Data preparation", ["Open data, Ministry of Health", "Confirmed cases, 2020–2022"]), ("Feature engineering", ["Comorbidity count (0–9)", "Severity index (0–3)", "Municipal means, ≥30 cases"]), ("Exploratory analysis", ["Distributions and prevalence", "Correlations"]),
-         ("Dimensionality reduction", ["Standardization", "PCA, two components"]), ("Unsupervised clustering", ["K-means, K-means++, C-means", "Fuzzy C-means", "Number of groups by algorithm", "Stability and benchmark"]), ("Spatial integration", ["Profile and membership maps", "Global Moran's I and LISA", "Case-detection analysis"])]
-    fig, ax = plt.subplots(figsize=(7.4, 4)); ax.axis("off"); fig.subplots_adjust(0, 0, 1, 1); ax.set(xlim=(0, 3), ylim=(0, 2.05)); C = [AZ, "#2f7f7a", VE, "#8a6a12", RO, "#5a1f69"]
-    for i, (t, L) in enumerate(F):
-        x, y = i % 3, 1.05 - (i // 3) * 1.03
-        ax.add_patch(plt.Rectangle((x + .04, y), .86, .92, fc="white", ec=C[i], lw=1.3)); ax.add_patch(plt.Rectangle((x + .04, y + .68), .86, .24, fc=C[i], ec=C[i]))
-        ax.text(x + .47, y + .8, t, color="white", ha="center", va="center", weight="bold", fontsize=9)
-        for j, l in enumerate(L): ax.text(x + .08, y + .57 - j * .145, l, va="center", fontsize=8)
-        if i % 3 < 2: ax.annotate("", (x + 1.04, y + .46), (x + .9, y + .46), arrowprops=dict(arrowstyle="-|>", color="#444"))
-    ax.annotate("", (.47, .945), (2.47, 1.05), arrowprops=dict(arrowstyle="-|>", color="#444", connectionstyle="bar,angle=0,fraction=0", alpha=0))
-    ax.plot([2.47, 2.47, .47], [1.05, .995, .995], color="#444", lw=1); ax.annotate("", (.47, .94), (.47, 1.0), arrowprops=dict(arrowstyle="-|>", color="#444")); guardar("metodologia")
+    """Figura 1: las seis fases, cada una con una miniatura calculada con los datos del artículo."""
+    F = [("a", "Data preparation", "Open data 2020–2022;\nconfirmed cases only"), ("b", "Feature engineering", "Patient indicators averaged\nby municipality (≥30 cases)"), ("c", "Exploratory analysis", "Distributions, prevalence,\nand correlations"),
+         ("d", "Dimensionality reduction", "Standardization and PCA:\ntwo components, 86.1%"), ("e", "Unsupervised clustering", "Four algorithms; validity,\nstability, and benchmark"), ("f", "Spatial integration", "Maps, Moran's I, LISA,\nand case detection")]
+    H = 4.05; fig = plt.figure(figsize=(ANCHO, H)); fondo = fig.add_axes([0, 0, 1, 1]); fondo.set(xlim=(0, ANCHO), ylim=(0, H)); fondo.axis("off")
+    w, h, sx, sy, TI, SU = 1.56, 1.86, .26, .33, "#17324a", "#54646f"; ejes = []
+    for i, (l, t, d_) in enumerate(F):
+        x, y = i % 3 * (w + sx), (H - h - .0) - (i // 3) * (h + sy)
+        fondo.add_patch(FancyBboxPatch((x + .02, y + .02), w - .04, h - .04, boxstyle="round,pad=0,rounding_size=.05", fc="white", ec="#b9c6cf", lw=.8))
+        fondo.add_patch(plt.Circle((x + .165, y + h - .17), .095, fc=AZ, ec="none")); fondo.text(x + .165, y + h - .176, l, color="white", ha="center", va="center", fontsize=8, weight="bold")
+        fondo.text(x + .3, y + h - .176, t, color=TI, va="center", fontsize=7.1, weight="bold"); fondo.text(x + w / 2, y + .2, d_, color=SU, ha="center", va="center", fontsize=6.6, linespacing=1.3)
+        ejes.append(fig.add_axes([(x + .14) / ANCHO, (y + .43) / H, (w - .28) / ANCHO, (h - .8) / H])); fl = dict(arrowstyle="-|>", color=TI, lw=1.1, mutation_scale=9, shrinkA=0, shrinkB=0)
+        if i % 3 < 2: fondo.annotate("", (x + w + sx - .02, y + h / 2), (x + w + .02, y + h / 2), arrowprops=fl)
+    ym = H - h - sy / 2; xa, xb = 2 * (w + sx) + w / 2, w / 2; fondo.plot([xa, xa, xb], [H - h, ym, ym], color=TI, lw=1.1, solid_joinstyle="miter"); fondo.annotate("", (xb, H - h - sy + .01), (xb, ym + .005), arrowprops=fl)
+    for a in ejes: a.axis("off")
+    # a) registros en filas; las confirmadas pasan
+    a = ejes[0]; a.set(xlim=(0, 10), ylim=(0, 8.6)); ok = [1, 0, 1, 1, 0, 0, 1]
+    for r in range(7):
+        for c, (x0, an) in enumerate([(0, 1.5), (1.9, 1.5), (3.8, 1.5)]): a.add_patch(plt.Rectangle((x0, 7.4 - r * 1.15), an, .75, fc=AZ if ok[r] else GR, alpha=.55 if ok[r] and c else 1, ec="none"))
+        if ok[r]: a.add_patch(plt.Rectangle((7.4, 6.25 - sum(ok[:r]) * 1.15), 2.4, .75, fc=AZ, ec="none"))
+    a.annotate("", (7.1, 4.3), (5.6, 4.3), arrowprops=dict(arrowstyle="-|>", color=TI, lw=1, mutation_scale=8))
+    # b) indicadores
+    a = ejes[1]; a.set(xlim=(0, 10), ylim=(0, 10))
+    for q, (t, r) in enumerate([("Mean age", ""), ("Comorbidities", "0–9"), ("Severity index", "0–3"), ("High severity", "≥2"), ("Case-fatality", "")]):
+        y = 8.3 - q * 2; a.add_patch(FancyBboxPatch((.1, y), 9.8, 1.5, boxstyle="round,pad=0,rounding_size=.3", fc="#e6eff5", ec="none")); a.text(.6, y + .7, t, fontsize=6.4, va="center", color=TI); a.text(9.4, y + .7, r, fontsize=6.4, va="center", ha="right", color=AZ, weight="bold")
+    # c) correlaciones
+    c = pd.read_csv(A / "correlaciones.csv", index_col=0).to_numpy(); ejes[2].imshow(c, cmap="Blues", vmin=.2, vmax=1); ejes[2].set(xticks=[], yticks=[])
+    for k in range(6): ejes[2].axhline(k - .5, color="white", lw=1.2); ejes[2].axvline(k - .5, color="white", lw=1.2)
+    # d) varianza
+    a = ejes[3]; a.bar(range(5), var, .72, color=[AZ, AZ, "#c3ced5", "#c3ced5", "#c3ced5"]); a.set_ylim(-12, 84); [a.text(k, v + 2, f"{v:.0f}%", ha="center", fontsize=6.2, color=TI) for k, v in enumerate(var)]; [a.text(k, -9.5, f"PC{k+1}", ha="center", fontsize=6.2, color=SU) for k in range(5)]
+    # e) grupos
+    a = ejes[4]; [a.scatter(d.pc1[d.km2 == p], d.pc2[d.km2 == p], s=1.6, c=P2[p] if p == 2 else "#e9b949", linewidths=0, rasterized=True) for p in (1, 2)]; a.plot(*np.array(num["centros_km2"]).T, "X", color=RO, ms=6, mec="white", mew=.7); a.set(xlim=(-4, 7), ylim=(-3.6, 3.4))
+    # f) mapa
+    g, e = geometria(); g = g.to_crs(6372).merge(d[["cvegeo", "km2"]], on="cvegeo", how="left"); ejes[5].set_position([(2 * (w + sx) + .06) / ANCHO, .43 / H, (w - .12) / ANCHO, (h - .78) / H])
+    co = [{1: "#f1cf7a", 2: P2[2]}.get(x, GR) for x in g.km2]; g.plot(ax=ejes[5], color=co, edgecolor=co, linewidth=.1); e.to_crs(6372).boundary.plot(ax=ejes[5], color="#333", linewidth=.2); ejes[5].set(xlim=(1.05e6, 4.1e6)); ejes[5].axis("off")
+    fig.savefig(SALIDA / "metodologia.png", dpi=450, bbox_inches=None); plt.close()
 
 
 def registros():
-    P = [("19,150,685", "records read from the annual\nfiles (2020, 2021, 2022)"), ("19,038,779", "records with valid age, state,\nand municipality"), ("7,267,388", "confirmed cases in\n2,450 municipalities"), ("1,883", "municipalities with ≥30 cases\n(7,260,074 cases analyzed)")]
-    E = ["111,906 without valid\nage or residence", "11,771,391 not confirmed\n(negative, suspected, other)", "567 municipalities\n(7,314 cases)"]
-    fig, ax = plt.subplots(figsize=(7.4, 1.9)); ax.axis("off"); fig.subplots_adjust(0, 0, 1, 1); ax.set(xlim=(0, 3.9), ylim=(0, 1.3))
-    for i, (n, t) in enumerate(P):
-        ax.add_patch(plt.Rectangle((i + .03, .55), .82, .7, fc=AZ if i < 3 else VE, ec="none")); ax.text(i + .44, 1.06, n, color="white", ha="center", va="center", weight="bold", fontsize=12.5); ax.text(i + .44, .76, t, color="white", ha="center", va="center", fontsize=6.9)
-        if i < 3:
-            ax.annotate("", (i + 1.03, .9), (i + .85, .9), arrowprops=dict(arrowstyle="-|>", color="#444")); ax.plot([i + .94] * 2, [.9, .42], color="#888", lw=.8); ax.text(i + .94, .36, "Excluded:\n" + E[i], ha="center", va="top", fontsize=6.9, color="#444")
-    guardar("flujo_registros")
+    """Figura 2: selección de registros, con el formato usual de los estudios epidemiológicos."""
+    q = pd.read_csv(R / "r0_por_anio.csv", dtype={"archivo": int}); conf = q[q.poblacion == "02 confirmados"].set_index("archivo").n; leidos = pd.read_csv(R / "lectura.csv").set_index("año").registros
+    H = 4.3; fig = plt.figure(figsize=(ANCHO, H)); ax = fig.add_axes([0, 0, 1, 1]); ax.set(xlim=(0, ANCHO), ylim=(0, H)); ax.axis("off"); TI, SU, ME = "#17324a", "#54646f", 1.5
+    caja = lambda x, y, w, h, fc, ec: ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0,rounding_size=.05", fc=fc, ec=ec, lw=.8)); fl = dict(arrowstyle="-|>", color=TI, lw=1.1, mutation_scale=9, shrinkA=0, shrinkB=0)
+    def paso(y, n, t, h=.6, fc="#e6eff5", c=TI, c2=SU): caja(.03, y, 2.94, h, fc, "none"); ax.text(ME, y + h - .2, n, ha="center", va="center", fontsize=11, weight="bold", color=c); ax.text(ME, y + .17, t, ha="center", va="center", fontsize=7.2, color=c2)
+    def fuera(y, n, t): ax.plot([ME, 3.2], [y, y], color="#8b99a3", lw=.9); ax.annotate("", (3.36, y), (3.2, y), arrowprops=dict(arrowstyle="-|>", color="#8b99a3", lw=.9, mutation_scale=8, shrinkA=0, shrinkB=0)); caja(3.38, y - .25, 1.79, .5, "white", "#b9c6cf"); ax.text(3.47, y + .1, n, va="center", fontsize=7.6, weight="bold", color=TI); ax.text(3.47, y - .09, t, va="center", fontsize=6.7, color=SU)
+    for i, a in enumerate((2020, 2021, 2022)): caja(.03 + i * 1.0, 3.78, .94, .47, "white", "#b9c6cf"); ax.text(.5 + i, 4.12, str(a), ha="center", va="center", fontsize=7.2, color=SU); ax.text(.5 + i, 3.92, f"{leidos[a]:,}", ha="center", va="center", fontsize=8, weight="bold", color=TI); ax.plot([.5 + i] * 2, [3.78, 3.68], color=TI, lw=1.1)
+    ax.plot([.5, 2.5], [3.68, 3.68], color=TI, lw=1.1); Y = [2.92, 1.94, .96, .02]
+    for a, b in ((3.68, Y[0] + .6), (Y[0], Y[1] + .6), (Y[1], Y[2] + .6 + .0), (Y[2], Y[3] + .6)): ax.annotate("", (ME, b), (ME, a), arrowprops=fl)
+    paso(Y[0], f"{leidos.sum():,}", "records in the annual files"); paso(Y[1], "19,038,779", "records with valid age and residence"); paso(Y[2], f"{conf.sum():,}", "confirmed cases in 2,450 municipalities")
+    paso(Y[3], f"{num['casos']:,}", f"confirmed cases in {num['n']:,} municipalities (analyzed)", fc=AZ, c="white", c2="white")
+    ax.text(3.38, 3.09, "Excluded", va="center", fontsize=7.6, weight="bold", color=SU)
+    fuera(2.73, "111,906", "invalid age or residence"); fuera(1.75, f"{19038779 - conf.sum():,}", "not confirmed"); fuera(.79, f"{num['casos_excl']:,}", f"{num['excl']} municipalities, <30 cases")
+    assert leidos.sum() == 19150685 and conf.sum() == 7267388 and num["casos"] + num["casos_excl"] == conf.sum()
+    fig.savefig(SALIDA / "flujo_registros.png", dpi=450, bbox_inches=None); plt.close()
 
 
 def pacientes():
