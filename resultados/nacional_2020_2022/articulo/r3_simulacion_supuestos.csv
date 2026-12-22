@@ -1,0 +1,8 @@
+supuesto,valor
+tasa de ataque acumulada,0.6
+detección de casos graves,0.8
+detección media de casos no graves,0.0895
+registros negativos por habitante,0.089
+desviación del logaritmo de la detección,0.997
+desviación del logaritmo de la gravedad,0.4
+réplicas,300.0

@@ -61,9 +61,25 @@ Desde la carpeta del repositorio, con Python (`pip install -r requirements.txt`)
 
 Córrelos antes de `figuras.py`. `resultados/oaxaca_2020_2022/articulo/` guarda la prueba inicial con Oaxaca.
 
+### Tercera revisión: BYM2, vigilancia y simulación
+
+Después de los pasos anteriores:
+
+1. `python scripts/revision3_bym2.py principal`, `temporal` y `bloques`: modelos BYM2, sensibilidad, año siguiente y predicción por bloques (unos 40 minutos). El modelo está en `scripts/bym2.py`.
+2. `python scripts/bym2_stan.py <carpeta de CmdStan>`: comprobación por MCMC. Necesita `cmdstanpy` 1.2.5 y CmdStan 2.36.
+3. `python scripts/revision3_simulacion.py`: escenarios simulados. No son datos reales.
+4. `python scripts/figuras_revision3.py figuras`: mapas de PC1, por año y gráfica de los modelos.
+
+**Pendiente**, con las salidas de `notebooks/Extraccion_Pacientes_y_Defunciones_INEGI.ipynb`:
+
+- `python scripts/bootstrap_pacientes.py <carpeta con r7_*.csv.gz> 1000`: bootstrap de pacientes con todo el análisis repetido.
+- `python scripts/mortalidad_exceso.py <r9.csv.gz>`: mortalidad en exceso con las defunciones registradas del INEGI.
+
+Los dos scripts se probaron solo con datos sintéticos; todavía no hay resultados.
+
 ## Cómo leer los perfiles
 
-Describen la severidad de los casos **confirmados**, no el riesgo de la población. El perfil de mayor letalidad tiene menos casos confirmados y menos defunciones confirmadas por habitante, lo que es compatible con poca detección. Al considerar el año, la edad, las personas evaluadas y la población, la razón de letalidad entre perfiles baja de 3.51 a 1.04 (intervalo de 95 %: 0.94 a 1.15).
+Describen la severidad de los casos **confirmados**, no el riesgo de la población. El perfil de mayor letalidad tiene menos casos confirmados y menos defunciones confirmadas por habitante, lo que es compatible con poca detección. Con perfiles hechos solo con edad y comorbilidades, la razón de letalidad baja de 2.88 a 1.09 (intervalo creíble de 95 %: 1.05 a 1.13) en un modelo espacial BYM2 que considera año, edad, registros negativos, población, marginación y ruralidad.
 
 También son de un periodo: la correlación de PC1 es de 0.57 entre 2020 y 2021, y de 0.27 entre 2020 y 2022. No son una característica permanente del municipio.
 

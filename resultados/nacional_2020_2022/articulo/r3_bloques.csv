@@ -1,0 +1,7 @@
+modelo,estructura,bloques,log_puntaje_medio,cobertura95,error_abs_mediano_log
+Intercept,bym2,20,-4.28678,0.9089,0.33453
+Profile,bym2,20,-4.23154,0.91422,0.31883
+"Profile, IID",iid,20,-4.136,0.94779,0.31261
+"Profile + negative records, population",bym2,20,-3.92235,0.95152,0.24862
+Complete,bym2,20,-3.90728,0.95205,0.24403
+Complete with gradient,bym2,20,-3.89692,0.95578,0.2456

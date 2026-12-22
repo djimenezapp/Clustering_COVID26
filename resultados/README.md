@@ -87,3 +87,15 @@ Carpeta `nacional_2020_2022/articulo/` (`scripts/analisis_final.py` y `scripts/f
 | `articulo/m1_fuera_de_tiempo.csv` | Perfil de un año contra las defunciones de otro |
 | `articulo/m4_desconocidos.csv`, `m4_sensibilidad.csv` | Códigos 98 y 99, y su efecto |
 | `articulo/m5_pruebas*.csv` | Personas evaluadas y positividad |
+
+### Tercera revisión (`articulo/r3_*.csv`)
+
+| Archivo | Contenido |
+|---|---|
+| `r3_tabla.csv`, `r3_grafo.csv` | Tabla municipal de los modelos y descripción del grafo |
+| `r3_bym2.csv` | Todos los modelos BYM2, por definición de perfil y medida de vigilancia |
+| `r3_coeficientes.csv`, `r3_sensibilidad.csv`, `r3_bloques.csv` | Modelo principal, previas y vecindad, y predicción por bloques |
+| `r3_stan.csv` | Comparación con MCMC |
+| `r3_temporal.csv` | Datos de un año contra la letalidad del siguiente |
+| `r3_simulacion.csv`, `r3_simulacion_supuestos.csv` | Escenarios **simulados** y sus supuestos |
+| `r3_pc1_anios.csv` | PC1 por año con el modelo de todo el periodo |
