@@ -12,7 +12,7 @@ Abre `index.html` en el navegador. No necesita servidor, instalación ni conexi�
 |---|---|
 | Inicio | Resumen y mapa de los perfiles |
 | Datos | Poblaciones usadas, variables, prevalencias y diccionario |
-| Modelo | PCA, selección de K, perfiles y Fuzzy C-Means |
+| Modelo | PCA, selección de K, perfiles y Fuzzy C-means |
 | Mapa | Capas por municipio, con búsqueda y filtro por entidad |
 | Laboratorio | Repite el análisis con los CSV de la consulta SQL |
 | Figuras | Figuras del manuscrito y su estado |
@@ -32,7 +32,7 @@ La carpeta [`resultados/`](resultados/) tiene los indicadores y el modelo ya cal
 
 ## Estructura
 
-- `js/modelo.js`: PCA, K-medias, Fuzzy C-Means e índices de validez, sin librerías.
+- `js/modelo.js`: PCA, K-means, Fuzzy C-means e índices de validez, sin librerías.
 - `js/mapa.js`: mapa municipal en canvas.
 - `js/app.js`: interfaz.
 - `data/`: base municipal nacional, resultados que abre la aplicación, contornos, cifras del artículo y consulta SQL.

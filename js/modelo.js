@@ -34,10 +34,13 @@ const Modelo = (() => {
     return { mu, de, R, constantes: de.map(v => v <= 1e-12), varianza: E.map(e => 100 * e.val / tot), cargas: E.map(e => e.vec), puntos: Z.map(z => [0, 1].map(k => z.reduce((s, v, j) => s + v * E[k].vec[j], 0))) };
   }
 
-  function kmedias(P, k, semilla = 1, inicios = 30) {
+  // arranque: "km++" centros alejados entre sí; "km" municipios al azar; "cm" partición inicial al azar (C-means)
+  function kmedias(P, k, semilla = 1, inicios = 30, arranque = "km++") {
     let mejor = null;
     for (let ini = 0; ini < inicios; ini++) {
-      const r = azar(semilla * 1000 + ini), C = [P[Math.floor(r() * P.length)].slice()], dm = P.map(x => d2(x, C[0]));
+      const r = azar(semilla * 1000 + ini); let C = [P[Math.floor(r() * P.length)].slice()]; const dm = P.map(x => d2(x, C[0]));
+      if (arranque === "km") { const u = new Set(); while (u.size < k) u.add(Math.floor(r() * P.length)); C = [...u].map(i => P[i].slice()); }
+      if (arranque === "cm") { const n = new Array(k).fill(0), S = n.map(() => P[0].map(() => 0)); P.forEach(x => { const c = Math.floor(r() * k); n[c]++; x.forEach((v, j) => { S[c][j] += v; }); }); C = S.map((s, c) => n[c] ? s.map(v => v / n[c]) : P[c].slice()); }
       while (C.length < k) {
         let t = r() * dm.reduce((a, b) => a + b, 0), i = 0;
         while (i < P.length - 1 && (t -= dm[i]) > 0) i++;
@@ -57,8 +60,8 @@ const Modelo = (() => {
     return mejor;
   }
 
-  function fcm(P, c, m = 2, semilla = 1) {
-    const C = kmedias(P, c, semilla, 3).C, U = P.map(() => new Float64Array(c)), e = 1 / (m - 1);
+  function fcm(P, c, m = 2, semilla = 1, inicios = 3) {
+    const C = kmedias(P, c, semilla, inicios).C, U = P.map(() => new Float64Array(c)), e = 1 / (m - 1);
     let it = 0;
     for (; it < 500; it++) {
       P.forEach((x, i) => { const d = C.map(v => d2(x, v)), cero = d.findIndex(v => v < 1e-14); if (cero >= 0) { U[i].fill(0); U[i][cero] = 1; return; } const w = d.map(v => v ** -e), s = w.reduce((a, b) => a + b, 0); w.forEach((v, j) => { U[i][j] = v / s; }); });
@@ -96,7 +99,10 @@ const Modelo = (() => {
     const s = o => Object.values(o).reduce((x, v) => x + c2(v), 0), i = s(T), x = s(A), y = s(B), e = x * y / c2(N), m = (x + y) / 2;
     return m === e ? 1 : (i - e) / (m - e);
   }
-  const estabilidad = (P, k, r = 6) => { const g = []; for (let s = 1; s <= r; s++) g.push(kmedias(P, k, s * 37, 1).g); const v = []; for (let i = 0; i < r; i++) for (let j = i + 1; j < r; j++) v.push(ari(g[i], g[j])); return media(v); };
+const ALGORITMOS = { "km": "K-means", "km++": "K-means++", "cm": "C-means", "fcm": "Fuzzy C-means" };
+  const agrupar = (P, k, alg = "km++", m = 2, semilla = 1, inicios = 30) => alg === "fcm" ? fcm(P, k, m, semilla, Math.min(3, inicios)) : kmedias(P, k, semilla, inicios, alg);
+  // Acuerdo medio entre arranques distintos
+  const estabilidad = (P, k, r = 6, alg = "km++", m = 2) => { const g = []; for (let s = 1; s <= r; s++) g.push(agrupar(P, k, alg, m, s * 37, 1).g); const v = []; for (let i = 0; i < r; i++) for (let j = i + 1; j < r; j++) v.push(ari(g[i], g[j])); return media(v); };
 
   // Numera los grupos de menor a mayor proporción de defunciones. Medias ponderadas por casos.
   function resumir(filas, g, k) {
@@ -105,6 +111,6 @@ const Modelo = (() => {
     const orden = T.map((t, c) => c).filter(c => T[c].mun).sort((a, b) => T[a].def / T[a].casos - T[b].def / T[b].casos), num = {}; orden.forEach((c, i) => { num[c] = i + 1; });
     return { perfil: g.map(c => num[c]), tabla: orden.map((c, i) => ({ p: i + 1, mun: T[c].mun, casos: T[c].casos, medias: T[c].s.map(v => v / T[c].casos), def: 100 * T[c].def / T[c].casos })) };
   }
-  return { pca, kmedias, fcm, indices, ari, estabilidad, resumir, media };
+  return { pca, kmedias, fcm, indices, ari, estabilidad, agrupar, ALGORITMOS, resumir, media };
 })();
 if (typeof module !== "undefined") module.exports = Modelo;

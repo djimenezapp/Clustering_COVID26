@@ -29,10 +29,10 @@ Número de grupos elegido por cada índice (`scripts/evaluar_k.py`):
 
 | Algoritmo | Índice | Óptimo |
 |---|---|---|
-| K-medias | Silueta, Davies–Bouldin, Calinski–Harabasz | K = 2 |
-| K-medias | Brecha (gap) máxima | K = 3 (la regla de un error estándar acepta K = 1) |
-| Fuzzy C-Means | Xie–Beni, silueta difusa, coeficiente de partición, coeficiente modificado, entropía | c = 2 |
-| Fuzzy C-Means | Fukuyama–Sugeno | c = 10, el extremo del rango: baja siempre con c y no distingue un óptimo |
+| K-means | Silueta, Davies–Bouldin, Calinski–Harabasz | K = 2 |
+| K-means | Brecha (gap) máxima | K = 3 (la regla de un error estándar acepta K = 1) |
+| Fuzzy C-means | Xie–Beni, silueta difusa, coeficiente de partición, coeficiente modificado, entropía | c = 2 |
+| Fuzzy C-means | Fukuyama–Sugeno | c = 10, el extremo del rango: baja siempre con c y no distingue un óptimo |
 
 Detalle en `k_kmedias.csv`, `k_fcm.csv`, `k_fcm_por_m.csv` y `k_sensibilidad.csv`.
 

@@ -19,7 +19,7 @@ const resA = Modelo.resumir(ids.map(filaBase), ids.map(i => MUN.km[i] - 1), 9);
 resA.tabla.forEach((t, i) => { t.medias[3] = ART.alta[i] / 100; }); // conteos reales de alta severidad, no el promedio truncado
 const leyenda = (tabla, k) => tabla.map(t => `<span><i class="pt" style="background:${colP(t.p, k)}"></i>P${t.p}: ${fmt(t.mun)} mun.</span>`).join("");
 const nombre = i => `${MUN.nom[i]}, ${MUN.ents[MUN.ent[i]]}`;
-const tipBase = i => MUN.x[i] ? [nombre(i), `K-medias: P${MUN.km[i]} · difuso: P${MUN.fr[i]} (${MUN.ur[i].toFixed(2)})`, `Registros: ${fmt(MUN.casos[i])} · defunciones: ${fmt(MUN.def[i])}`, `Edad media: ${MUN.x[i][0]} años`] : [nombre(i), "Sin casos en la base"];
+const tipBase = i => MUN.x[i] ? [nombre(i), `K-means: P${MUN.km[i]} · difuso: P${MUN.fr[i]} (${MUN.ur[i].toFixed(2)})`, `Registros: ${fmt(MUN.casos[i])} · defunciones: ${fmt(MUN.def[i])}`, `Edad media: ${MUN.x[i][0]} años`] : [nombre(i), "Sin casos en la base"];
 const tablaPerfiles = (el, T, k) => { $(el).innerHTML = `<thead><tr><th>Perfil</th><th>Municipios</th><th>Registros</th><th>Edad media</th><th>Comorbilidades</th><th>Severidad</th><th>Alta severidad (%)</th><th>Defunciones (%)</th></tr></thead><tbody>${T.map(t => `<tr><td><i class="pt" style="background:${colP(t.p, k)}"></i>P${t.p}</td><td>${fmt(t.mun)}</td><td>${fmt(t.casos)}</td><td>${fmt(t.medias[0], 1)}</td><td>${fmt(t.medias[1], 2)}</td><td>${fmt(t.medias[2], 2)}</td><td>${fmt(100 * t.medias[3], 1)}</td><td>${fmt(t.def, 1)}</td></tr>`).join("")}</tbody>`; };
 
 // ---------- dispersión ----------
@@ -41,7 +41,7 @@ function dispersion(id) {
   return d => { D = d; pinta(); };
 }
 const dispA = dispersion("disp"), varA = pca.varianza, extremos = new Set(ids.map((m, i) => MUN.x[m][3] ? i : -1));
-const verA = z => { dispA({ pts: pca.puntos, varz: varA, col: i => colP(MUN.km[ids[i]], 9), zoom: z === "z", grande: extremos }); $("dispN").textContent = z === "z" ? "Sin el 1 % de los valores extremos. Color: perfil de K-medias." : "Los dos puntos aislados a la derecha son San Antonio Acutla y Santa María Yalina, con un caso cada uno. Color: perfil de K-medias."; };
+const verA = z => { dispA({ pts: pca.puntos, varz: varA, col: i => colP(MUN.km[ids[i]], 9), zoom: z === "z", grande: extremos }); $("dispN").textContent = z === "z" ? "Sin el 1 % de los valores extremos. Color: perfil de K-means." : "Los dos puntos aislados a la derecha son San Antonio Acutla y Santa María Yalina, con un caso cada uno. Color: perfil de K-means."; };
 segm("segDisp", [["t", "Todos los municipios"], ["z", "Ampliar la zona central"]], verA); verA("t");
 
 // ---------- inicio, datos y modelo ----------
@@ -70,6 +70,12 @@ tablaPerfiles("perfiles", resA.tabla, 9);
 { const b = new Array(9).fill(0); ids.forEach(i => { b[Math.min(8, Math.floor(MUN.ur[i] * 10) - 1)]++; }); barras("pert", b.map((v, i) => [`0.${i + 1} a ${i === 8 ? "1.0" : "0." + (i + 2)}`, v])); }
 { const M = Array.from({ length: 9 }, () => new Array(9).fill(0)); ids.forEach(i => { M[MUN.km[i] - 1][MUN.fr[i] - 1]++; }); $("cruce").innerHTML = `<table class="calor"><tr><th></th>${M.map((_, j) => `<th>D${j + 1}</th>`).join("")}</tr>${M.map((f, i) => { const s = f.reduce((a, b) => a + b, 0); return `<tr><th>P${i + 1}</th>${f.map(v => { const a = v / s; return `<td style="background:rgb(${240 - 180 * a | 0},${245 - 115 * a | 0},${248 - 70 * a | 0});color:${a > .6 ? "#fff" : "#12293d"}">${v || ""}</td>`; }).join("")}</tr>`; }).join("")}</table>`; }
 
+// ---------- los cuatro algoritmos ----------
+const ALGS = Object.entries(Modelo.ALGORITMOS);
+const comparar = (P, F, k, m) => { const R = ALGS.map(([a, n]) => { const g = Modelo.agrupar(P, k, a, m); return { a, n, g, r: Modelo.resumir(F, g.g, k), i: Modelo.indices(P, g.g, k) }; }); R.forEach(x => { x.igual = 100 * x.r.perfil.filter((p, j) => p === R[0].r.perfil[j]).length / P.length; }); return R; };
+const tablaCuatro = (id, R, k) => { $(id).innerHTML = `<tr><th>Algoritmo</th>${Array.from({ length: k }, (_, p) => `<th>P${p + 1}: municipios (letalidad)</th>`).join("")}<th>Silueta</th><th>Davies–Bouldin</th><th>Coincidencia</th></tr>` + R.map(x => `<tr><td><b>${x.n}</b></td>${Array.from({ length: k }, (_, p) => { const t = x.r.tabla[p]; return `<td>${t ? `${fmt(t.mun)} (${fmt(t.def, 1)} %)` : "–"}</td>`; }).join("")}<td>${fmt(x.i.silueta, 3)}</td><td>${fmt(x.i.db, 3)}</td><td>${fmt(x.igual, 1)} %</td></tr>`).join(""); };
+tablaCuatro("cuatro", comparar(pcaN.puntos, NAL, 2, 2), 2);
+
 // ---------- elegir K ----------
 const IND = {
   km: [["silueta", "Silueta", 1, 3], ["davies_bouldin", "Davies–Bouldin", -1, 3], ["calinski_harabasz", "Calinski–Harabasz", 1, 0], ["brecha", "Brecha (gap)", 1, 3], ["jaccard_minimo", "Jaccard mínimo", 1, 2]],
@@ -88,6 +94,11 @@ function linea(id, F, x, c, sg, d) {
   $(tab).innerHTML = `<tr><th>${L}</th>${C.map(q => `<th>${q[1]}</th>`).join("")}</tr>` + G.map(f => `<tr><td>${f[x]}</td>${C.map(q => `<td${q[2] && mejorDe(G, q[0], q[2]) === f ? ' style="font-weight:700;color:var(--verde)"' : ""}>${fmt(f[q[0]], q[3])}</td>`).join("")}</tr>`).join("");
 });
 $("tSens").innerHTML = "<tr><th>Mínimo de casos</th><th>Variables</th><th>Municipios</th><th>Silueta</th><th>Davies–Bouldin</th><th>Calinski–Harabasz</th><th>Silueta difusa</th><th>Xie–Beni</th><th>Coef. modificado</th></tr>" + SELK.sens.map(f => `<tr>${Object.values(f).map((v, i) => `<td>${i === 2 ? fmt(v) : esc(v)}</td>`).join("")}</tr>`).join("");
+
+{ const B = SELK.bench, al = [...new Set(B.map(f => f.algoritmo))], I = [["silueta", "Silueta", 1, 3], ["davies_bouldin", "Davies–Bouldin", -1, 3], ["calinski_harabasz", "Calinski–Harabasz", 1, 0], ["estabilidad_ari", "Estabilidad entre arranques", 1, 2]]; let j = 0;
+  $("cuatroK").innerHTML = al.map((a, i) => `<div><h3>${a}</h3><canvas id="k4-${i}"></canvas></div>`).join("");
+  const pinta = () => al.forEach((a, i) => { const [c, , s, d] = I[j]; linea("k4-" + i, B.filter(f => f.algoritmo === a), "k", c, s, d); });
+  segm("segCuatro", I.map((q, i) => [i, q[1]]), v => { j = +v; pinta(); }); const ro = new ResizeObserver(pinta); ro.observe($("cuatroK")); vigias.push(ro, pinta); }
 
 // ---------- benchmark ----------
 { const B = SELK.bench, ks = [...new Set(B.map(f => f.k))], al = [...new Set(B.map(f => f.algoritmo))];
@@ -113,7 +124,7 @@ function verCapa() {
 function verEnt() {
   const s = $("entidad").value, e = s === "" ? -1 : +s, cual = capa === "fr" ? "fr" : "km", por = capa === "lab" ? lab.por : MUN[cual], k = capa === "lab" ? lab.k : 9, n = new Array(k).fill(0);
   por.forEach((p, i) => { if (p && (e < 0 || MUN.ent[i] === e)) n[p - 1]++; });
-  $("titEnt").textContent = `Municipios por perfil en ${e < 0 ? "todo el país" : MUN.ents[e]} (${capa === "lab" ? "laboratorio" : cual === "fr" ? "Fuzzy C-Means" : "K-medias"})`; barras("porEnt", n.map((v, i) => ["P" + (i + 1), v, "", colP(i + 1, k)]));
+  $("titEnt").textContent = `Municipios por perfil en ${e < 0 ? "todo el país" : MUN.ents[e]} (${capa === "lab" ? "laboratorio" : cual === "fr" ? "Fuzzy C-means" : "K-means"})`; barras("porEnt", n.map((v, i) => ["P" + (i + 1), v, "", colP(i + 1, k)]));
 }
 $("entidad").innerHTML += MUN.ents.map((e, i) => [e, i]).sort((a, b) => a[0].localeCompare(b[0], "es")).map(([e, i]) => `<option value="${i}">${esc(e)}</option>`).join("");
 $("munis").innerHTML = MUN.nom.map((_, i) => `<option value="${esc(nombre(i))}">`).join("");
@@ -161,6 +172,7 @@ $("archivos").onchange = e => { recibir([...e.target.files]); e.target.value = "
 $("suelta").ondragover = e => e.preventDefault(); $("suelta").ondrop = e => { e.preventDefault(); recibir([...e.dataTransfer.files]); };
 
 Object.keys(RES).sort().reverse().forEach(d => { const F = filasRes(d); FUENTES[d] = () => F; $("labF").prepend(new Option(`${d.startsWith("nacional") ? "Nacional" : "Oaxaca"} ${d.split("_").slice(1).join("–")}, sin truncar`, d)); }); $("labF").selectedIndex = 0;
+$("labA").innerHTML = ALGS.map(([v, n]) => `<option value="${v}">${n}</option>`).join("");
 const dispL = dispersion("labD"); let mapaL = null;
 const entre = (id, a, b) => { const v = Math.min(b, Math.max(a, +$(id).value || a)); $(id).value = v; return v; };
 function preparar() {
@@ -169,17 +181,17 @@ function preparar() {
 }
 const ocupado = (t, fn) => { $("labE").textContent = t; $("labVa").disabled = $("labKs").disabled = true; setTimeout(() => { try { fn(); $("labE").textContent = ""; } catch (e) { $("labE").textContent = e.message; } $("labVa").disabled = $("labKs").disabled = false; }, 40); };
 function calcular() { ocupado("Calculando…", () => {
-  const { F, min, A } = preparar(), k = Math.round(entre("labK", 2, 12)), m = entre("labM", 1.1, 5), km = Modelo.kmedias(A.puntos, k), R = Modelo.resumir(F, km.g, k), I = Modelo.indices(A.puntos, km.g, k), fz = Modelo.fcm(A.puntos, k, m), est = Modelo.estabilidad(A.puntos, k), q = fz.max.slice().sort((a, b) => a - b), med = q[q.length >> 1];
+  const { F, min, A } = preparar(), k = Math.round(entre("labK", 2, 12)), m = entre("labM", 1.1, 5), alg = $("labA").value, km = Modelo.agrupar(A.puntos, k, alg, m), R = Modelo.resumir(F, km.g, k), I = Modelo.indices(A.puntos, km.g, k), fz = Modelo.fcm(A.puntos, k, m), est = Modelo.estabilidad(A.puntos, k, 6, alg, m), q = fz.max.slice().sort((a, b) => a - b), med = q[q.length >> 1];
   lab = { k, tabla: R.tabla, por: new Array(MUN.cve.length).fill(0), u: [], fila: {} }; F.forEach((f, j) => { lab.por[f.i] = R.perfil[j]; lab.u[f.i] = fz.max[j]; lab.fila[f.i] = f; });
-  $("labR").hidden = false; $("labT").textContent = `${k} perfiles con ${fmt(F.length)} municipios de al menos ${fmt(min)} ${min === 1 ? "caso" : "casos"}`;
+  $("labR").hidden = false; tablaCuatro("lab4", comparar(A.puntos, F, k, m), k); $("labPt").textContent = `Perfiles con ${Modelo.ALGORITMOS[alg]}`; $("labT").textContent = `${Modelo.ALGORITMOS[alg]}: ${k} perfiles con ${fmt(F.length)} municipios de al menos ${fmt(min)} ${min === 1 ? "caso" : "casos"}`;
   $("labKpi").innerHTML = [[(A.varianza[0] + A.varianza[1]).toFixed(1) + " %", "varianza de PC1 + PC2"], [I.silueta.toFixed(2), "silueta"], [I.db.toFixed(2), "Davies–Bouldin"], [est.toFixed(2), "estabilidad", est < .8], [fz.fpc.toFixed(2), "coeficiente de partición (FPC)"], [med.toFixed(2), "pertenencia mediana"], [Math.min(...R.tabla.map(t => t.mun)), "municipios en el perfil más chico", Math.min(...R.tabla.map(t => t.mun)) < 30]].map(x => `<div class="${x[2] ? "mal" : ""}"><b>${x[0]}</b><span>${x[1]}</span></div>`).join("");
   const cte = VARS.filter((_, j) => A.constantes[j]); $("labAv").innerHTML = cte.length ? `<div class="aviso"><p><b>${cte.join(" y ")}: sin variación.</b> Valen lo mismo en todos estos municipios, así que no aportan al PCA. En la base truncada se debe a que los promedios se guardaron como enteros.</p></div>` : "";
   dispL({ pts: A.puntos, varz: A.varianza, col: i => colP(R.perfil[i], k), zoom: false }); $("labC").innerHTML = calor(A.cargas.slice(0, 2), VARS); $("labL").innerHTML = leyenda(R.tabla, k); tablaPerfiles("labP", R.tabla, k);
   mapaL ||= Mapa.crear($("labMapa"), { color: i => lab && colP(lab.por[i], lab.k), tip: tipLab, alto: .72 }); mapaL.pintar(); const E = new Set(F.map(f => MUN.ent[f.i])); if (E.size === 1) mapaL.estado([...E][0]); else mapaL.todo();
   if (!$("capa").querySelector("[value=lab]")) $("capa").add(new Option("Resultado del laboratorio", "lab")); if (capa === "lab") verCapa();
 }); }
-$("labVa").onclick = calcular;
-$("labKs").onclick = () => ocupado("Comparando K de 2 a 10…", () => { const { A } = preparar(), F = []; for (let k = 2; k <= 10; k++) { const g = Modelo.kmedias(A.puntos, k), I = Modelo.indices(A.puntos, g.g, k); F.push([k, I.silueta, I.db, I.ch, g.inercia, Modelo.estabilidad(A.puntos, k)]); } tablaK("labKt", F, 0); $("labKr").hidden = false; });
+$("labVa").onclick = $("labA").onchange = calcular;
+$("labKs").onclick = () => ocupado("Comparando K de 2 a 10…", () => { const { A } = preparar(), F = []; for (let k = 2; k <= 10; k++) { const al = $("labA").value, m = entre("labM", 1.1, 5), g = Modelo.agrupar(A.puntos, k, al, m), I = Modelo.indices(A.puntos, g.g, k), W = g.inercia ?? A.puntos.reduce((s, p, i) => s + (p[0] - g.C[g.g[i]][0]) ** 2 + (p[1] - g.C[g.g[i]][1]) ** 2, 0); F.push([k, I.silueta, I.db, I.ch, W, Modelo.estabilidad(A.puntos, k, 6, al, m)]); } tablaK("labKt", F, 0); $("labKr").querySelector("h2").textContent = `Comparación de K con ${Modelo.ALGORITMOS[$("labA").value]}`; $("labKr").hidden = false; });
 $("labTex").onclick = () => copiar("\\begin{tabular}{lrrrrrrr}\n\\toprule\nProfile & Municipalities & Cases & Mean age & Comorb. & Severity & High-sev. (\\%) & Deaths (\\%) \\\\\n\\midrule\n" + lab.tabla.map(t => `P${t.p} & ${t.mun.toLocaleString("en-US")} & ${t.casos.toLocaleString("en-US")} & ${t.medias[0].toFixed(1)} & ${t.medias[1].toFixed(2)} & ${t.medias[2].toFixed(2)} & ${(100 * t.medias[3]).toFixed(1)} & ${t.def.toFixed(1)} \\\\`).join("\n") + "\n\\bottomrule\n\\end{tabular}", "labCo");
 $("labCsv").onclick = () => copiar("cvegeo,perfil,pertenencia_max\n" + MUN.cve.map((c, i) => lab.por[i] ? `${c},${lab.por[i]},${lab.u[i].toFixed(4)}` : null).filter(Boolean).join("\n"), "labCo");
 
