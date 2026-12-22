@@ -14,7 +14,7 @@ SALIDA = Path(sys.argv[1] if len(sys.argv) > 1 else "figuras"); SALIDA.mkdir(exi
 from analisis_final import geometria, VARS  # cambia sys.argv
 
 R = Path("resultados/nacional_2020_2022"); A = R / "articulo"
-plt.rcParams.update({"font.family": ["Liberation Sans", "DejaVu Sans"], "font.size": 9, "axes.spines.top": False, "axes.spines.right": False, "axes.titlesize": 10, "axes.titleweight": "bold", "axes.titlelocation": "left", "savefig.dpi": 300, "savefig.bbox": "tight"})
+plt.rcParams.update({"font.family": ["Liberation Sans", "DejaVu Sans"], "font.size": 9, "pdf.fonttype": 42, "axes.spines.top": False, "axes.spines.right": False, "axes.titlesize": 10, "axes.titleweight": "bold", "axes.titlelocation": "left", "savefig.dpi": 300, "savefig.bbox": "tight"})
 AZ, VE, RO, GR = "#1b5e8c", "#0f7a44", "#c62832", "#e3e7ea"
 P2, P3 = {1: "#fbe08f", 2: "#2c1150"}, {1: "#fbe08f", 2: "#d5505a", 3: "#2c1150"}
 NV = ["Mean age", "Mean\ncomorbidities", "Mean\nseverity", "High-severity\nproportion", "Case-\nfatality"]
@@ -23,7 +23,9 @@ num = json.loads((A / "numeros.json").read_text()); pca = pd.read_csv(A / "pca.c
 
 
 def guardar(n):
-    plt.savefig(SALIDA / f"{n}.png"); plt.close()
+    plt.savefig(SALIDA / f"{n}.png")
+    if not n.startswith("mapa"): plt.savefig(SALIDA / f"{n}.pdf")
+    plt.close()
 
 
 ANCHO = 5.2   # ancho de la caja de texto de la plantilla, en pulgadas: lo que se ve aquí es el tamaño impreso
@@ -77,12 +79,12 @@ def registros():
     for i, a in enumerate((2020, 2021, 2022)): caja(.03 + i * 1.0, 3.78, .94, .47, "white", "#b9c6cf"); ax.text(.5 + i, 4.12, str(a), ha="center", va="center", fontsize=7.2, color=SU); ax.text(.5 + i, 3.92, f"{leidos[a]:,}", ha="center", va="center", fontsize=8, weight="bold", color=TI); ax.plot([.5 + i] * 2, [3.78, 3.68], color=TI, lw=1.1)
     ax.plot([.5, 2.5], [3.68, 3.68], color=TI, lw=1.1); Y = [2.92, 1.94, .96, .02]
     for a, b in ((3.68, Y[0] + .6), (Y[0], Y[1] + .6), (Y[1], Y[2] + .6 + .0), (Y[2], Y[3] + .6)): ax.annotate("", (ME, b), (ME, a), arrowprops=fl)
-    paso(Y[0], f"{leidos.sum():,}", "records in the annual files"); paso(Y[1], "19,038,779", "records with valid age and residence"); paso(Y[2], f"{conf.sum():,}", "confirmed cases in 2,450 municipalities")
+    paso(Y[0], f"{leidos.sum():,}", "records in the annual files"); paso(Y[1], "19,038,779", "records with valid age and residence"); paso(Y[2], f"{conf.sum():,}", "confirmed cases in 2,450 municipal codes")
     paso(Y[3], f"{num['casos']:,}", f"confirmed cases in {num['n']:,} municipalities (analyzed)", fc=AZ, c="white", c2="white")
     ax.text(3.38, 3.09, "Excluded", va="center", fontsize=7.6, weight="bold", color=SU)
-    fuera(2.73, "111,906", "invalid age or residence"); fuera(1.75, f"{19038779 - conf.sum():,}", "not confirmed"); fuera(.79, f"{num['casos_excl']:,}", f"{num['excl']} municipalities, <30 cases")
+    fuera(2.73, "111,906", "invalid age or residence"); fuera(1.75, f"{19038779 - conf.sum():,}", "not confirmed"); fuera(.79, f"{num['casos_excl']:,}", f"{num['excl']} codes, <30 cases")
     assert leidos.sum() == 19150685 and conf.sum() == 7267388 and num["casos"] + num["casos_excl"] == conf.sum()
-    fig.savefig(SALIDA / "flujo_registros.png", dpi=450, bbox_inches=None); plt.close()
+    fig.savefig(SALIDA / "flujo_registros.png", dpi=450, bbox_inches=None); fig.savefig(SALIDA / "flujo_registros.pdf", bbox_inches=None); plt.close()
 
 
 def pacientes():
@@ -150,7 +152,7 @@ def plano():
 def perfiles():
     C = [("p_hipertension", "Hypertension"), ("p_diabetes", "Diabetes"), ("p_obesidad", "Obesity"), ("p_tabaquismo", "Smoking"), ("p_asma", "Asthma"), ("p_renal_cronica", "Chronic\nkidney dis."), ("p_epoc", "COPD"), ("p_cardiovascular", "Cardio-\nvascular"), ("p_inmusupr", "Immuno-\nsuppression")]
     a, b = (100 * pd.read_csv(A / f"perfiles_km{k}.csv")[[c for c, _ in C]].to_numpy() for k in (2, 3)); fig, ax = plt.subplots(2, 1, figsize=(7.2, 2.9), layout="constrained", height_ratios=(2, 3), sharex=True)
-    matriz(ax[0], a, [n for _, n in C], ["P1", "P2"], "{:.1f}", "YlOrRd", (0, 26)); im = matriz(ax[1], b, [n for _, n in C], ["P1", "P2", "P3"], "{:.1f}", "YlOrRd", (0, 26)); ax[0].set_title("Two profiles"); ax[1].set_title("Three profiles"); ax[0].tick_params(labelbottom=False); fig.colorbar(im, ax=ax, label="Prevalence (%)"); guardar("comorbilidades_perfil")
+    matriz(ax[0], a, [n for _, n in C], ["P1", "P2"], "{:.1f}", "YlOrRd", (0, 26)); im = matriz(ax[1], b, [n for _, n in C], ["T1", "T2", "T3"], "{:.1f}", "YlOrRd", (0, 26)); ax[0].set_title("Two profiles"); ax[1].set_title("Three profiles"); ax[0].tick_params(labelbottom=False); fig.colorbar(im, ax=ax, label="Prevalence (%)"); guardar("comorbilidades_perfil")
 
 
 def deteccion():
@@ -177,11 +179,32 @@ def mapas():
     adornos(ax[0, 0].inset_axes([0, 0, 0, 0]) if False else ax[1, 1]); guardar("mapa_cuatro")
     def uno(n, col, L, t):
         fig, a = plt.subplots(figsize=(7.2, 4.8)); base(a, col, .5); adornos(a); ley(a, L, loc="lower left", bbox_to_anchor=(0, 0), fontsize=8, labelspacing=.35, title=t, title_fontproperties={"weight": "bold", "size": 9}, alignment="left"); guardar(n)
-    uno("mapa_k3", [P3.get(x, GR) for x in g.km3], [(P3[p], f"P{p} ({int((d.km3 == p).sum())})") for p in (1, 2, 3)] + [(GR, "Fewer than 30 cases")], "K-means, three profiles")
+    uno("mapa_k3", [P3.get(x, GR) for x in g.km3], [(P3[p], f"T{p} ({int((d.km3 == p).sum())})") for p in (1, 2, 3)] + [(GR, "Fewer than 30 cases")], "K-means, three profiles")
     B, CO = [.5, .6, .7, .8, .9, 1.01], ["#c6e0ee", "#8fc1dd", "#4f97c4", "#2269a3", "#0b355f"]; q = pd.cut(g.mu2, B, right=False, labels=False)
     uno("mapa_pertenencia", [GR if pd.isna(x) else CO[int(x)] for x in q], [(CO[i], f"{B[i]:.1f}–{min(B[i+1],1):.1f} ({int((q == i).sum())})") for i in range(5)] + [(GR, "Fewer than 30 cases")], "Maximum membership")
     LI = {"HH": ("#b2182b", "High–High"), "LL": ("#2166ac", "Low–Low"), "HL": ("#f4a582", "High–Low"), "LH": ("#92c5de", "Low–High"), "NS": ("#f3f1ea", "Not significant")}
     uno("mapa_lisa", [LI.get(x, (GR,))[0] for x in g.lisa], [(c, f"{t} ({int((d.lisa == k).sum()):,})") for k, (c, t) in LI.items()] + [(GR, "Not analyzed")], "LISA of PC1 (FDR 5%)")
+
+
+def mapa_detalle():
+    """Solución principal con recuadros; distingue municipios excluidos (1 a 29 casos) de los que no tienen casos."""
+    g, e = geometria(); g = g.to_crs(6372).merge(d[["cvegeo", "km2"]], on="cvegeo", how="left"); e = e.to_crs(6372); r1 = pd.read_csv(R / "r1.csv", dtype={"cvegeo": str}).set_index("cvegeo").total_casos
+    n = g.cvegeo.map(r1); EX, SD = "#c9cfd4", "#ffffff"; col = [P2[int(x)] if x == x else (EX if c == c else SD) for x, c in zip(g.km2, n)]; ec = [c if c != SD else "#999999" for c in col]
+    fig = plt.figure(figsize=(ANCHO, 5.35)); ax = fig.add_axes([0, .37, 1, .63])
+    def pinta(a, lw): g.plot(ax=a, color=col, edgecolor=ec, linewidth=.12); e.boundary.plot(ax=a, color="#111", linewidth=lw); a.axis("off")
+    pinta(ax, .45); ax.set(xlim=(1.05e6, 4.1e6), ylim=(g.total_bounds[1] - 2e4, g.total_bounds[3] + 2e4)); ax.legend(handles=[Patch(fc=c, ec="#777", lw=.4, label=t) for c, t in [(P2[1], f"P1, lower severity ({int((d.km2 == 1).sum()):,})"), (P2[2], f"P2, higher severity ({int((d.km2 == 2).sum())})"), (EX, f"Excluded, 1–29 cases ({int((n < 30).sum())})"), (SD, f"No confirmed cases ({int(n.isna().sum())})")]], loc="lower left", fontsize=7.2, facecolor="white", framealpha=1, edgecolor="none", labelspacing=.35)
+    y0 = g.total_bounds[1]; ax.plot([2.2e6, 2.7e6], [y0 + 5e4] * 2, color="#111", lw=2); ax.text(2.45e6, y0 + 8e4, "500 km", ha="center", fontsize=7); ax.annotate("", (3.75e6, g.total_bounds[3] - 2e5), (3.75e6, g.total_bounds[3] - 4.6e5), arrowprops=dict(arrowstyle="-|>", color="#111", lw=1.2)); ax.text(3.75e6, g.total_bounds[3] - 1.8e5, "N", ha="center", fontsize=9, weight="bold")
+    ent = {"a": ("Michoacán", ["16"]), "b": ("Puebla and Veracruz", ["21", "30"]), "c": ("Oaxaca", ["20"])}
+    for i, (l, (t, E)) in enumerate(ent.items()):
+        b = g[g.cvegeo.str[:2].isin(E)].total_bounds; cx, cy = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2; m = max((b[2] - b[0]) / 1.0, (b[3] - b[1]) / 1.05) * .53; a = fig.add_axes([.005 + i * .335, .0, .32, .325]); pinta(a, .5); a.set(xlim=(cx - m, cx + m), ylim=(cy - m * 1.05, cy + m * 1.05)); a.axis("on"); a.set(xticks=[], yticks=[], xlabel="", ylabel=""); a.spines[:].set(visible=True, lw=.6); a.set_title(f"({l}) {t}", fontsize=8, pad=3); ax.add_patch(plt.Rectangle((cx - m, cy - m * 1.05), 2 * m, 2.1 * m, fill=False, ec=RO, lw=.9)); ax.text(cx - m + 1.5e4, cy + m * 1.05 + 1.5e4, l, color=RO, fontsize=8, weight="bold")
+    fig.savefig(SALIDA / "mapa_k2.png", dpi=450, bbox_inches=None); plt.close(); print("excluidos", int((n < 30).sum()), "sin casos", int(n.isna().sum()))
+
+
+def marginacion():
+    q = pd.read_csv(A / "m5_marginacion.csv"); L = ["Very low", "Low", "Medium", "High", "Very high"]; fig, ax = plt.subplots(1, 3, figsize=(ANCHO, 2.1), layout="constrained")
+    for a, c, t, f in ((ax[0], "p2_pct", "Municipalities in P2 (%)", "{:.0f}"), (ax[1], "mediana_inc", "Median confirmed incidence\n(per 100,000)", "{:,.0f}"), (ax[2], "def_100k", "Confirmed deaths\n(per 100,000)", "{:.0f}")):
+        a.bar(range(5), q[c], .72, color=AZ); a.set_xticks(range(5), L, fontsize=6.6, rotation=35, ha="right"); a.set_title(t, fontsize=7.6); a.tick_params(axis="y", labelsize=7); a.set_ylim(0, q[c].max() * 1.13); [a.text(k, v + q[c].max() * .02, f.format(v), ha="center", fontsize=6.6) for k, v in enumerate(q[c])]
+    fig.supxlabel("Degree of marginalization, 2020", fontsize=7.8); guardar("marginacion")
 
 
 def entidades():
@@ -207,4 +230,4 @@ if __name__ == "__main__":
     for n, f in ALG.items():
         g = min((f(P, 2, np.random.default_rng(s)) for s in range(200)), key=lambda r: r[1])[0]; L = [d.total_defunciones[g == j].sum() / d.total_casos[g == j].sum() for j in (0, 1)]; o[n] = np.where(g == int(np.argmax(L)), 2, 1)
     pd.DataFrame(o).to_csv(A / "cuatro_algoritmos.csv", index=False); print({n: int((v == 2).sum()) for n, v in o.items() if n != "cvegeo"})
-    for f in (flujo, registros, pacientes, comorbilidades, histogramas, correlacion, cargas, seleccion, plano, perfiles, deteccion, mapas, entidades, cuartiles): f(); print(f.__name__)
+    for f in (flujo, registros, pacientes, comorbilidades, histogramas, correlacion, cargas, seleccion, plano, perfiles, deteccion, mapas, entidades, cuartiles, mapa_detalle, marginacion): f(); print(f.__name__)

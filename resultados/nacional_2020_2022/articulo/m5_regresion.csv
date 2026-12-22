@@ -1,0 +1,4 @@
+perfiles,modelo,or,li,ls,li_ent,ls_ent,dispersion,moran_res,p_moran,n,or_marg,or_rural
+Main profiles (five variables),"Adjusted for incidence, population, marginalization, and rurality",1.7352,1.6087,1.8716,1.4545,2.07,15.9703,0.3216,0.0001,1877,0.8875,0.9754
+Profiles without case-fatality,"Adjusted for incidence, population, marginalization, and rurality",1.6276,1.5132,1.7507,1.3773,1.9234,16.2263,0.329,0.0001,1877,0.886,0.9796
+Profiles from age and comorbidities,"Adjusted for incidence, population, marginalization, and rurality",1.6327,1.5231,1.7502,1.3956,1.91,16.0494,0.3298,0.0001,1877,0.8827,0.9744

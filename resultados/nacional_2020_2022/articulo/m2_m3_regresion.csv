@@ -1,0 +1,10 @@
+perfiles,modelo,or,li,ls,li_ent,ls_ent,dispersion,moran_res,p_moran,n
+Main profiles (five variables),Unadjusted,3.9609,3.5626,4.4038,2.8922,5.4246,43.4351,0.3802,0.0001,1877
+Main profiles (five variables),Adjusted for incidence and population,1.74,1.612,1.878,1.4261,2.123,16.473,0.3514,0.0001,1877
+Profiles without case-fatality,Unadjusted,3.5234,3.1764,3.9084,2.5076,4.9507,44.595,0.3863,0.0001,1877
+Profiles without case-fatality,Adjusted for incidence and population,1.6361,1.52,1.761,1.3585,1.9703,16.7175,0.3588,0.0001,1877
+Profiles from age and comorbidities,Unadjusted,3.1457,2.8482,3.4743,2.2797,4.3407,45.6583,0.416,0.0001,1877
+Profiles from age and comorbidities,Adjusted for incidence and population,1.6225,1.5125,1.7404,1.3623,1.9322,16.6077,0.3611,0.0001,1877
+Main profiles (five variables),Adjusted + spatial term,1.7306,1.6141,1.8557,1.4657,2.0435,13.7325,0.1087,0.0001,1877
+Profiles without case-fatality,Adjusted + spatial term,1.6247,1.519,1.7377,1.3931,1.8947,13.9229,0.1172,0.0001,1877
+Profiles from age and comorbidities,Adjusted + spatial term,1.5985,1.4994,1.7041,1.3857,1.844,13.8288,0.12,0.0001,1877
