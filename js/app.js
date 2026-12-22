@@ -200,7 +200,7 @@ $("labTex").onclick = () => copiar("\\begin{tabular}{lrrrrrrr}\n\\toprule\nProfi
 $("labCsv").onclick = () => copiar("cvegeo,perfil,pertenencia_max\n" + MUN.cve.map((c, i) => lab.por[i] ? `${c},${lab.por[i]},${lab.u[i].toFixed(4)}` : null).filter(Boolean).join("\n"), "labCo");
 
 // ---------- figuras y pendientes ----------
-const VIVO = { 10: [2, "km"], 11: [3, "km"], 12: [2, "u"], 13: [2, "lisa"] };
+const VIVO = { 10: [2, "km"], 12: [3, "km"], 13: [2, "u"], 14: [2, "lisa"] };
 $("figs").addEventListener("click", e => { const v = VIVO[e.target.dataset?.vivo]; if (!v) return; $("mapaK").value = mk = v[0]; $("capa").value = capa = v[1]; verK(); setTimeout(() => $("titG").scrollIntoView(), 60); });
 $("figs").innerHTML = ART.figuras.map((f, i) => { const s = `img/figuras/f${String(i + 1).padStart(2, "0")}.jpg`; return `<figure><a href="${s}"><img src="${s}" alt="Figura ${i + 1}: ${f[0]}" loading="lazy"></a><figcaption><b>Figura ${i + 1}. ${f[0]}</b><br>${f[1]}${VIVO[i] ? ` <a href="#mapa" data-vivo="${i}">Abrir el mapa interactivo</a>` : ""}</figcaption></figure>`; }).join("");
 let hechos = new Set(); try { hechos = new Set(JSON.parse(leer("pc19-pendientes-3", JSON.stringify(ART.listos)))); } catch {}

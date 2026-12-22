@@ -184,6 +184,22 @@ def mapas():
     uno("mapa_lisa", [LI.get(x, (GR,))[0] for x in g.lisa], [(c, f"{t} ({int((d.lisa == k).sum()):,})") for k, (c, t) in LI.items()] + [(GR, "Not analyzed")], "LISA of PC1 (FDR 5%)")
 
 
+def entidades():
+    q = pd.read_csv(A / "entidades.csv"); q["ent"] = q.ent.replace({"Veracruz de Ignacio de la Llave": "Veracruz", "Michoacán de Ocampo": "Michoacán", "Coahuila de Zaragoza": "Coahuila", "México": "State of Mexico"}); q = q[q.pct > 0].sort_values("pct"); nac = 100 * (d.km2 == 2).mean()
+    fig, ax = plt.subplots(figsize=(ANCHO, 3.9), layout="constrained"); ax.barh(q.ent, q.pct, .72, color=[AZ if v >= nac else "#a9bfcd" for v in q.pct]); ax.axvline(nac, color=RO, lw=1); ax.text(nac + .8, 1, f"National: {nac:.1f}%", color=RO, fontsize=7.5, va="center")
+    for y, (v, a, b) in enumerate(zip(q.pct, q.p2, q.n)): ax.text(v + .8, y, f"{v:.0f}%  ({a}/{b})", va="center", fontsize=6.8, color="#333") if not nac - 14 < v < nac else ax.text(v + .8, y, f"{v:.0f}%  ({a}/{b})", va="center", fontsize=6.8, color="#333", bbox=dict(fc="white", ec="none", pad=.6))
+    ax.set(xlabel="Municipalities in profile P2 (%)", xlim=(0, 82)); ax.tick_params(axis="y", labelsize=7.4, length=0); ax.margins(y=.01); guardar("entidades")
+
+
+def cuartiles():
+    q = pd.read_csv(A / "cuartil_perfil.csv"); fig, ax = plt.subplots(1, 2, figsize=(ANCHO, 2.45), layout="constrained")
+    for a, c, t, y, f in ((ax[0], "letalidad", "Case-fatality", "Deaths per 100 confirmed cases", "{:.1f}"), (ax[1], "def_100k", "Population mortality", "Confirmed deaths per 100,000", "{:.0f}")):
+        for p, o, col in ((1, -.2, "#e9b949"), (2, .2, P2[2])):
+            v = q[q.perfil == p].sort_values("cuartil_inc")[c].to_numpy(); a.bar(np.arange(4) + o, v, .38, color=col, label=f"P{p}"); [a.text(k + o, x + q[c].max() * .015, f.format(x), ha="center", fontsize=6.8) for k, x in enumerate(v)]
+        a.set_xticks(range(4), ["Q1", "Q2", "Q3", "Q4"]); a.set(title=t, xlabel="Quartile of confirmed incidence", ylim=(0, q[c].max() * 1.12)); a.set_ylabel(y, fontsize=7.8); a.tick_params(labelsize=7.8)
+    ax[0].legend(fontsize=7.5, frameon=False); guardar("cuartiles")
+
+
 if __name__ == "__main__":
     # los cuatro algoritmos: mejor de 200 arranques
     from benchmark import ALG
@@ -191,4 +207,4 @@ if __name__ == "__main__":
     for n, f in ALG.items():
         g = min((f(P, 2, np.random.default_rng(s)) for s in range(200)), key=lambda r: r[1])[0]; L = [d.total_defunciones[g == j].sum() / d.total_casos[g == j].sum() for j in (0, 1)]; o[n] = np.where(g == int(np.argmax(L)), 2, 1)
     pd.DataFrame(o).to_csv(A / "cuatro_algoritmos.csv", index=False); print({n: int((v == 2).sum()) for n, v in o.items() if n != "cvegeo"})
-    for f in (flujo, registros, pacientes, comorbilidades, histogramas, correlacion, cargas, seleccion, plano, perfiles, deteccion, mapas): f(); print(f.__name__)
+    for f in (flujo, registros, pacientes, comorbilidades, histogramas, correlacion, cargas, seleccion, plano, perfiles, deteccion, mapas, entidades, cuartiles): f(); print(f.__name__)

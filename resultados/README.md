@@ -70,4 +70,6 @@ Carpeta `nacional_2020_2022/articulo/` (`scripts/analisis_final.py` y `scripts/f
 | `moran.csv`, `entidades.csv` | Autocorrelación espacial y resumen por entidad |
 | `pca.csv`, `correlaciones.csv` | Componentes y correlaciones |
 | `prevalencias.csv`, `pares.csv` | Comorbilidades de los casos confirmados |
-| `numeros.json` | Demás cifras citadas en el texto |
+| `sin_variable.csv`, `tamano.csv`, `cuartil_perfil.csv`, `momios.csv`, `por_anio.csv` | Efecto de cada variable, tamaño del municipio, detección y periodo |
+| `lisa_perfil.csv`, `ll_entidad.csv`, `ambiguos.csv` | Agrupamientos locales y municipios de asignación dudosa |
+| `numeros.json`, `adicional.json` | Demás cifras citadas en el texto |

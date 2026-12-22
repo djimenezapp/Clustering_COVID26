@@ -41,13 +41,14 @@ La carpeta [`resultados/`](resultados/) tiene los indicadores y el modelo ya cal
 
 ## Repetir el análisis del artículo
 
-Desde la carpeta del repositorio, con Python (`pip install numpy pandas scikit-learn scipy matplotlib geopandas libpysal esda`) y Node:
+Desde la carpeta del repositorio, con Python (`pip install numpy pandas scikit-learn scipy matplotlib geopandas libpysal esda statsmodels`) y Node:
 
 1. `python scripts/evaluar_k.py`: número de grupos.
 2. `python scripts/benchmark.py`: comparación de los cuatro algoritmos.
 3. `python scripts/analisis_final.py`: perfiles, detección, Moran y LISA.
-4. `python scripts/figuras.py figuras`: figuras y mapas del artículo.
-5. `node scripts/actualizar_app.js`: datos de la aplicación.
+4. `python scripts/analisis_adicional.py`: efecto de cada variable, tamaño, detección, periodo y LISA.
+5. `python scripts/figuras.py figuras`: figuras y mapas del artículo.
+6. `node scripts/actualizar_app.js`: datos de la aplicación.
 
 ## Cómo leer los perfiles
 
