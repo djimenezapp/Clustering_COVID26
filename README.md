@@ -18,9 +18,8 @@ Abre `index.html` en el navegador. No necesita servidor, instalación ni conexi�
 | Elegir K | Índices de validez por algoritmo |
 | Benchmark | K-means, K-means++, C-means y Fuzzy C-means |
 | Mapa | Capas por municipio, con búsqueda y filtro por entidad |
-| Laboratorio | Repite el análisis con los CSV de la consulta SQL |
+| Laboratorio | Repite el análisis con los CSV y muestra la consulta para SQL Server |
 | Figuras | Figuras del artículo |
-| Pendientes | Lista de trabajo y consulta para SQL Server |
 
 ## Recalcular con datos nuevos
 
