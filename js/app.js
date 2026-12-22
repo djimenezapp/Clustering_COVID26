@@ -213,7 +213,6 @@ barras("anioR", [["2020 y 2021", .57], ["2021 y 2022", .5], ["2020 y 2022", .27]
 const VIVO = { 4: [2, "boot"], 5: [2, "pc10"], 6: [2, "lisa"], 7: [2, "km"], 8: [2, "pc11"], 22: [3, "km"], 23: [2, "u"] };
 $("figs").addEventListener("click", e => { const v = VIVO[e.target.dataset?.vivo]; if (!v) return; $("mapaK").value = mk = v[0]; $("capa").value = capa = v[1]; verK(); setTimeout(() => $("titG").scrollIntoView(), 60); });
 $("figs").innerHTML = ART.figuras.map((f, i) => { const s = `img/figuras/f${String(i + 1).padStart(2, "0")}.jpg`; return `<figure><a href="${s}"><img src="${s}" alt="Figura ${i + 1}: ${f[0]}" loading="lazy"></a><figcaption><b>Figura ${i + 1}. ${f[0]}</b><br>${f[1]}${VIVO[i] ? ` <a href="#mapa" data-vivo="${i}">Abrir el mapa interactivo</a>` : ""}</figcaption></figure>`; }).join("");
-$("sql").textContent = SQL; $("copiaSql").onclick = () => copiar(SQL, "sqlE");
 
 // ---------- navegación ----------
 const ir = () => { const h = location.hash.slice(1), v = $("v-" + h) ? h : "inicio"; document.querySelectorAll("section.v").forEach(s => s.classList.toggle("on", s.id === "v-" + v)); document.querySelectorAll("nav a").forEach(a => a.hash === "#" + v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")); scrollTo(0, 0); if (v === "laboratorio" && !lab) calcular(); };

@@ -20,7 +20,7 @@ También puedes descargar el repositorio. Abre `index.html` en el navegador. No 
 | Elegir K | Índices de validez por algoritmo |
 | Benchmark | K-means, K-means++, C-means y Fuzzy C-means |
 | Mapa | Capas por municipio, con búsqueda y filtro por entidad |
-| Laboratorio | Repite el análisis con los CSV y muestra la consulta para SQL Server |
+| Laboratorio | Repite el análisis con los CSV del notebook |
 | Figuras | Figuras del artículo |
 
 ## Recalcular con datos nuevos
@@ -41,7 +41,7 @@ La carpeta [`resultados/`](resultados/) tiene los indicadores y el modelo ya cal
 - `js/mapa.js`: mapa municipal en canvas.
 - `js/app.js`: interfaz.
 - `js/visitas.js`: contador de visitas del sitio público (GoatCounter, sin cookies).
-- `data/`: base municipal nacional, resultados que abre la aplicación, contornos, cifras del artículo y consulta SQL.
+- `data/`: base municipal nacional, resultados que abre la aplicación, contornos y cifras del artículo.
 
 ## Repetir el análisis del artículo
 
