@@ -12,10 +12,12 @@ const calor = (cargas, cols, max = .9) => `<table class="calor"><tr><th></th>${c
 const copiar = (t, el) => navigator.clipboard.writeText(t).then(() => { $(el).textContent = "Copiado"; }, () => { $(el).textContent = "El navegador no permitió copiar"; }).then(() => setTimeout(() => { $(el).textContent = ""; }, 3000));
 
 // ---------- análisis del artículo ----------
-const leyenda = (tabla, k) => tabla.map(t => `<span><i class="pt" style="background:${colP(t.p, k)}"></i>P${t.p}: ${fmt(t.mun)} mun.</span>`).join("");
+const leyenda = (tabla, k) => tabla.map(t => `<button class="lg" aria-pressed="false"><i class="pt" style="background:${colP(t.p, k)}"></i>P${t.p}: ${fmt(t.mun)} mun.</button>`).join("");
 const nombre = i => `${MUN.nom[i]}, ${MUN.ents[MUN.ent[i]]}`;
 const tablaPerfiles = (el, T, k) => { $(el).innerHTML = `<thead><tr><th>Perfil</th><th>Municipios</th><th>Casos</th><th>Edad media</th><th>Comorbilidades</th><th>Severidad</th><th>Alta severidad (%)</th><th>Letalidad (%)</th></tr></thead><tbody>${T.map(t => `<tr><td><i class="pt" style="background:${colP(t.p, k)}"></i>P${t.p}</td><td>${fmt(t.mun)}</td><td>${fmt(t.casos)}</td><td>${fmt(t.medias[0], 1)}</td><td>${fmt(t.medias[1], 2)}</td><td>${fmt(t.medias[2], 2)}</td><td>${fmt(100 * t.medias[3], 1)}</td><td>${fmt(t.def, 1)}</td></tr>`).join("")}</tbody>`; };
 
+// Clic en la leyenda: deja solo ese color en los mapas enlazados
+const enlazar = (cajas, ver) => cajas.forEach(id => { $(id).addEventListener("click", e => { const b = e.target.closest(".lg"); if (!b) return; const on = b.getAttribute("aria-pressed") !== "true", c = b.firstElementChild.getAttribute("style").slice(11); cajas.forEach(q => [...$(q).children].forEach(x => x.setAttribute("aria-pressed", on && x.firstElementChild.getAttribute("style").slice(11) === c))); ver().forEach(m => m.filtrar(on ? c : null)); }); });
 // ---------- dispersión ----------
 const vigias = [];
 function dispersion(id) {
@@ -36,8 +38,8 @@ function dispersion(id) {
 }
 // ---------- inicio, datos y modelo ----------
 const NAL = RES.nacional_2020_2022.filter(r => r[1] >= 30).map(r => ({ i: MUN.cve.indexOf(r[0]), casos: r[1], def: r[2], x: r.slice(3) })).filter(f => f.i >= 0), pcaN = Modelo.pca(NAL.map(f => f.x)), resN = Modelo.resumir(NAL, Modelo.kmedias(pcaN.puntos, 2).g, 2), porN = [], filN = []; NAL.forEach((f, j) => { porN[f.i] = resN.perfil[j]; filN[f.i] = f; });
-Mapa.crear($("mapaInicio"), { color: i => colP(porN[i], 2), tip: i => porN[i] ? [nombre(i), `Perfil ${porN[i]} de 2`, `Casos: ${fmt(filN[i].casos)} · letalidad: ${fmt(100 * filN[i].x[4], 1)} %`, `Edad ${fmt(filN[i].x[0], 1)} · comorbilidades ${fmt(filN[i].x[1], 2)}`] : [nombre(i), "Menos de 30 casos confirmados o sin datos"] });
-$("leyInicio").innerHTML = resN.tabla.map(t => `<span><i class="pt" style="background:${colP(t.p, 2)}"></i>P${t.p}: ${fmt(t.mun)} mun., letalidad ${fmt(t.def, 1)} %</span>`).join("");
+const mapaI = Mapa.crear($("mapaInicio"), { color: i => colP(porN[i], 2), tip: i => porN[i] ? [nombre(i), `Perfil ${porN[i]} de 2`, `Casos: ${fmt(filN[i].casos)} · letalidad: ${fmt(100 * filN[i].x[4], 1)} %`, `Edad ${fmt(filN[i].x[0], 1)} · comorbilidades ${fmt(filN[i].x[1], 2)}`] : [nombre(i), "Menos de 30 casos confirmados o sin datos"] });
+$("leyInicio").innerHTML = resN.tabla.map(t => `<button class="lg" aria-pressed="false"><i class="pt" style="background:${colP(t.p, 2)}"></i>P${t.p}: ${fmt(t.mun)} mun., letalidad ${fmt(t.def, 1)} %</button>`).join("");
 barras("detIni", ANA.deteccion.map((q, i) => [["Menor", "Media baja", "Media alta", "Mayor"][i], q.letalidad]), { dec: 1, suf: " %", col: "var(--rojo)" }); barras("mortIni", ANA.deteccion.map((q, i) => [["Menor", "Media baja", "Media alta", "Mayor"][i], q.def_100k]));
 barras("poblaciones", ART.poblaciones);
 const verH = j => { j = +j; const v = NAL.map(f => f.x[j]), P = [2, .1, .05, .01, .025][j], por = j > 2 ? 100 : 1, d = j ? (j > 2 ? 1 : 2) : 0, g = {}; v.forEach(x => { const k = Math.floor(x / P + 1e-9); g[k] = (g[k] || 0) + 1; }); const K = Object.keys(g).map(Number), a = Math.min(...K), F = []; for (let k = a; k < a + 14; k++) F.push([`${fmt(k * P * por, d)} a ${fmt((k + 1) * P * por, d)}`, g[k] || 0]); const resto = K.filter(k => k >= a + 14).reduce((t, k) => t + g[k], 0); if (resto) F.push([`${fmt((a + 14) * P * por, d)} o más`, resto]); barras("hist", F); $("histN").textContent = `Media municipal ${fmt(pcaN.mu[j] * por, 2)}, desviación ${fmt(pcaN.de[j] * por, 2)}${j > 2 ? ", en porcentaje" : j ? "" : " años"}.`; };
@@ -50,13 +52,13 @@ const tablaK = (el, F, m = 9) => { $(el).innerHTML = `<tr>${COLK.map(c => `<th>$
 
 // ---------- modelo final: perfiles, detección y espacio ----------
 const res3 = Modelo.resumir(NAL, Modelo.kmedias(pcaN.puntos, 3).g, 3), FIN = { 2: resN, 3: res3 }, dispA = dispersion("disp");
-const verP = k => { k = +k; const T = FIN[k]; dispA({ pts: pcaN.puntos, varz: pcaN.varianza, col: j => colP(T.perfil[j], k), zoom: false }); $("dispL").innerHTML = leyenda(T.tabla, k); tablaPerfiles("perfiles", T.tabla, k); const h = T.tabla.map(t => { const F = NAL.filter((f, j) => T.perfil[j] === t.p && MUN.pob[f.i] > 0), s = q => F.reduce((a, f) => a + q(f), 0), pob = s(f => MUN.pob[f.i]); return [t.p, 1e5 * s(f => f.casos) / pob, 1e5 * s(f => f.def) / pob]; }); barras("detInc", h.map(x => ["P" + x[0], x[1], "", colP(x[0], k)])); barras("detMor", h.map(x => ["P" + x[0], x[2], "", colP(x[0], k)])); };
+const verP = k => { k = +k; const T = FIN[k]; dispA({ pts: pcaN.puntos, varz: pcaN.varianza, col: j => colP(T.perfil[j], k), zoom: false }); $("dispL").innerHTML = leyenda(T.tabla, k).replace(/<button.*?>/g, "<span>").replace(/<\/button>/g, "</span>"); tablaPerfiles("perfiles", T.tabla, k); const h = T.tabla.map(t => { const F = NAL.filter((f, j) => T.perfil[j] === t.p && MUN.pob[f.i] > 0), s = q => F.reduce((a, f) => a + q(f), 0), pob = s(f => MUN.pob[f.i]); return [t.p, 1e5 * s(f => f.casos) / pob, 1e5 * s(f => f.def) / pob]; }); barras("detInc", h.map(x => ["P" + x[0], x[1], "", colP(x[0], k)])); barras("detMor", h.map(x => ["P" + x[0], x[2], "", colP(x[0], k)])); };
 segm("segPerf", [[2, "Dos perfiles (principal)"], [3, "Tres perfiles (complementario)"]], verP); verP(2);
 $("moran").innerHTML = "<tr><th>Variable</th><th>I de Moran</th><th>z</th></tr>" + ANA.moran.map(f => `<tr><td>${f[0]}</td><td>${fmt(f[1], 2)}</td><td>${fmt(f[2], 1)}</td></tr>`).join("");
 $("tEnt").innerHTML = "<tr><th>Entidad</th><th>Municipios</th><th>En P2</th><th>% en P2</th><th>Alto–Alto</th><th>Bajo–Bajo</th></tr>" + ANA.entidades.map(f => `<tr><td>${f[0]}</td>${f.slice(1).map((v, i) => `<td>${fmt(v, i === 2 ? 1 : 0)}</td>`).join("")}</tr>`).join("");
 const LIS = { HH: ["#b2182b", "Alto–Alto"], LL: ["#2166ac", "Bajo–Bajo"], HL: ["#f4a582", "Alto–Bajo"], LH: ["#92c5de", "Bajo–Alto"], NS: ["#efece2", "No significativo"], ISL: ["#efece2", "Sin vecinos"] }, lisa = []; ANA.lisa.split(" ").forEach((v, j) => { lisa[MUN.cve.indexOf(ANA.cve[j])] = v; });
-const leyL = Object.entries(LIS).filter(e => e[0] !== "ISL").map(([k, [c, t]]) => `<span><i class="pt" style="background:${c}"></i>${t}: ${fmt(lisa.filter(x => x === k).length)}</span>`).join("");
-Mapa.crear($("mapaLisa"), { color: i => lisa[i] ? LIS[lisa[i]][0] : null, tip: i => lisa[i] ? [nombre(i), `LISA de PC1: ${LIS[lisa[i]][1]}`] : [nombre(i), "Fuera del análisis"] }); $("leyLisa").innerHTML = leyL;
+const leyL = Object.entries(LIS).filter(e => e[0] !== "ISL").map(([k, [c, t]]) => `<button class="lg" aria-pressed="false"><i class="pt" style="background:${c}"></i>${t}: ${fmt(lisa.filter(x => x === k).length)}</button>`).join("");
+const mapaL0 = Mapa.crear($("mapaLisa"), { color: i => lisa[i] ? LIS[lisa[i]][0] : null, tip: i => lisa[i] ? [nombre(i), `LISA de PC1: ${LIS[lisa[i]][1]}`] : [nombre(i), "Fuera del análisis"] }); $("leyLisa").innerHTML = leyL; enlazar(["leyLisa"], () => [mapaL0]); enlazar(["leyInicio"], () => [mapaI]);
 
 // ---------- los cuatro algoritmos ----------
 const ALGS = Object.entries(Modelo.ALGORITMOS);
@@ -112,18 +114,19 @@ $("mapas4").innerHTML = ALGS.map(([v, n]) => `<div><h3>${n}</h3><div id="m4-${v}
 M4 = cuatroK(mk);
 const mapas = ALGS.map(([v]) => Mapa.crear($("m4-" + v), { color: i => colP(M4.R[v].por[i], mk), tip: tip4, alto: .64 }));
 const mapaG = Mapa.crear($("mapaG"), { color: colorG, tip: i => capa === "lab" ? tipLab(i) : tip4(i), alto: .6 });
-const todos = [...mapas, mapaG], ley4 = t => t.map(x => `<span><i class="pt" style="background:${colP(x.p, mk)}"></i>P${x.p}: ${fmt(x.mun)} mun., letalidad ${fmt(x.def, 1)} %</span>`).join("");
+mapas.forEach(m => { m.alElegir = i => mapas.forEach(q => q !== m && q.elegir(i)); }); enlazar(ALGS.map(([v]) => "l4-" + v), () => mapas); enlazar(["leyG"], () => [mapaG]); enlazar(["labL"], () => [mapaL]);
+const todos = [...mapas, mapaG], ley4 = t => t.map(x => `<button class="lg" aria-pressed="false"><i class="pt" style="background:${colP(x.p, mk)}"></i>P${x.p}: ${fmt(x.mun)} mun., letalidad ${fmt(x.def, 1)} %</button>`).join("");
 function verCapa() {
-  mapaG.pintar(); const rangos = (t, f) => { const n = {}; NAL.forEach(x => { const c = f(x); n[c] = (n[c] || 0) + 1; }); return t.map((x, j) => n[j] ? `<span><i class="pt" style="background:${AZ[j]}"></i>${x}: ${fmt(n[j])}</span>` : "").join(""); }, d = M4.dif.filter(x => x === 2).length;
+  mapaG.filtrar(null); mapaG.pintar(); const rangos = (t, f) => { const n = {}; NAL.forEach(x => { const c = f(x); n[c] = (n[c] || 0) + 1; }); return t.map((x, j) => n[j] ? `<button class="lg" aria-pressed="false"><i class="pt" style="background:${AZ[j]}"></i>${x}: ${fmt(n[j])}</button>` : "").join(""); }, d = M4.dif.filter(x => x === 2).length;
   $("titG").textContent = `Mapa en detalle: ${$("capa").selectedOptions[0].textContent}`;
-  $("leyG").innerHTML = capa === "u" ? rangos(["Menos de 0.3", "0.3 a 0.5", "0.5 a 0.7", "0.7 a 0.9", "0.9 o más"], x => corte(M4.u[x.i], CU)) : capa === "casos" ? rangos(["Menos de 30", "30 a 99", "100 a 999", "1,000 a 9,999", "10,000 o más"], x => corte(x.casos, CC)) : capa === "dif" ? `<span><i class="pt" style="background:${CD[1]}"></i>Los cuatro coinciden: ${fmt(NAL.length - d)}</span><span><i class="pt" style="background:${CD[2]}"></i>Al menos uno difiere: ${fmt(d)}</span>` : capa === "lab" ? leyenda(lab.tabla, lab.k) : capa === "lisa" ? leyL : capa === "inc" ? rangos(["Menos de 500", "500 a 999", "1,000 a 2,499", "2,500 a 4,999", "5,000 o más"], x => inc(x) == null ? -1 : corte(inc(x), CI)) : ley4(M4.R[capa].tabla);
+  $("leyG").innerHTML = capa === "u" ? rangos(["Menos de 0.3", "0.3 a 0.5", "0.5 a 0.7", "0.7 a 0.9", "0.9 o más"], x => corte(M4.u[x.i], CU)) : capa === "casos" ? rangos(["Menos de 30", "30 a 99", "100 a 999", "1,000 a 9,999", "10,000 o más"], x => corte(x.casos, CC)) : capa === "dif" ? `<button class="lg" aria-pressed="false"><i class="pt" style="background:${CD[1]}"></i>Los cuatro coinciden: ${fmt(NAL.length - d)}</button><button class="lg" aria-pressed="false"><i class="pt" style="background:${CD[2]}"></i>Al menos uno difiere: ${fmt(d)}</button>` : capa === "lab" ? leyenda(lab.tabla, lab.k) : capa === "lisa" ? leyL : capa === "inc" ? rangos(["Menos de 500", "500 a 999", "1,000 a 2,499", "2,500 a 4,999", "5,000 o más"], x => inc(x) == null ? -1 : corte(inc(x), CI)) : ley4(M4.R[capa].tabla);
 }
 function verEnt() {
   const s = $("entidad").value, e = s === "" ? -1 : +s; $("titEnt").textContent = `Municipios por perfil en ${e < 0 ? "todo el país" : MUN.ents[e]}`;
   $("porEnt").innerHTML = `<tr><th>Algoritmo</th>${Array.from({ length: mk }, (_, p) => `<th><i class="pt" style="background:${colP(p + 1, mk)}"></i>P${p + 1}</th>`).join("")}</tr>` + ALGS.map(([v, n]) => { const c = new Array(mk).fill(0); NAL.forEach(f => { if (e < 0 || MUN.ent[f.i] === e) c[M4.R[v].por[f.i] - 1]++; }); return `<tr><td>${n}</td>${c.map(x => `<td>${fmt(x)}</td>`).join("")}</tr>`; }).join("");
 }
 function verK() {
-  M4 = cuatroK(mk); mapas.forEach(m => m.pintar()); ALGS.forEach(([v]) => { $("l4-" + v).innerHTML = ley4(M4.R[v].tabla); });
+  M4 = cuatroK(mk); mapas.forEach(m => { m.filtrar(null); m.pintar(); }); ALGS.forEach(([v]) => { $("l4-" + v).innerHTML = ley4(M4.R[v].tabla); });
   const d = M4.dif.filter(x => x === 2).length; $("mapaR").textContent = `Con ${mk} grupos, los cuatro algoritmos dan el mismo perfil en ${fmt(NAL.length - d)} de ${fmt(NAL.length)} municipios (${fmt(100 * (1 - d / NAL.length), 1)} %).`; verCapa(); verEnt();
 }
 $("entidad").innerHTML += MUN.ents.map((e, i) => [e, i]).sort((a, b) => a[0].localeCompare(b[0], "es")).map(([e, i]) => `<option value="${i}">${esc(e)}</option>`).join("");
@@ -188,7 +191,7 @@ function calcular() { ocupado("Calculando…", () => {
   $("labKpi").innerHTML = [[(A.varianza[0] + A.varianza[1]).toFixed(1) + " %", "varianza de PC1 + PC2"], [I.silueta.toFixed(2), "silueta"], [I.db.toFixed(2), "Davies–Bouldin"], [est.toFixed(2), "estabilidad", est < .8], [fz.fpc.toFixed(2), "coeficiente de partición (FPC)"], [med.toFixed(2), "pertenencia mediana"], [Math.min(...R.tabla.map(t => t.mun)), "municipios en el perfil más chico", Math.min(...R.tabla.map(t => t.mun)) < 30]].map(x => `<div class="${x[2] ? "mal" : ""}"><b>${x[0]}</b><span>${x[1]}</span></div>`).join("");
   const cte = VARS.filter((_, j) => A.constantes[j]); $("labAv").innerHTML = cte.length ? `<div class="aviso"><p><b>${cte.join(" y ")}: sin variación.</b> Valen lo mismo en todos estos municipios, así que no aportan al PCA.</p></div>` : "";
   dispL({ pts: A.puntos, varz: A.varianza, col: i => colP(R.perfil[i], k), zoom: false }); $("labC").innerHTML = calor(A.cargas.slice(0, 2), VARS); $("labL").innerHTML = leyenda(R.tabla, k); tablaPerfiles("labP", R.tabla, k);
-  mapaL ||= Mapa.crear($("labMapa"), { color: i => lab && colP(lab.por[i], lab.k), tip: tipLab, alto: .72 }); mapaL.pintar(); const E = new Set(F.map(f => MUN.ent[f.i])); if (E.size === 1) mapaL.estado([...E][0]); else mapaL.todo();
+  mapaL ||= Mapa.crear($("labMapa"), { color: i => lab && colP(lab.por[i], lab.k), tip: tipLab, alto: .72 }); mapaL.filtrar(null); mapaL.pintar(); const E = new Set(F.map(f => MUN.ent[f.i])); if (E.size === 1) mapaL.estado([...E][0]); else mapaL.todo();
   if (!$("capa").querySelector("[value=lab]")) $("capa").add(new Option("Resultado del laboratorio", "lab")); if (capa === "lab") verCapa();
 }); }
 $("labVa").onclick = $("labA").onchange = calcular;
@@ -197,7 +200,9 @@ $("labTex").onclick = () => copiar("\\begin{tabular}{lrrrrrrr}\n\\toprule\nProfi
 $("labCsv").onclick = () => copiar("cvegeo,perfil,pertenencia_max\n" + MUN.cve.map((c, i) => lab.por[i] ? `${c},${lab.por[i]},${lab.u[i].toFixed(4)}` : null).filter(Boolean).join("\n"), "labCo");
 
 // ---------- figuras y pendientes ----------
-$("figs").innerHTML = ART.figuras.map((f, i) => { const s = `img/figuras/f${String(i + 1).padStart(2, "0")}.jpg`; return `<figure><a href="${s}"><img src="${s}" alt="Figura ${i + 1}: ${f[0]}" loading="lazy"></a><figcaption><b>Figura ${i + 1}. ${f[0]}</b><br>${f[1]}</figcaption></figure>`; }).join("");
+const VIVO = { 10: [2, "km"], 11: [3, "km"], 12: [2, "u"], 13: [2, "lisa"] };
+$("figs").addEventListener("click", e => { const v = VIVO[e.target.dataset?.vivo]; if (!v) return; $("mapaK").value = mk = v[0]; $("capa").value = capa = v[1]; verK(); setTimeout(() => $("titG").scrollIntoView(), 60); });
+$("figs").innerHTML = ART.figuras.map((f, i) => { const s = `img/figuras/f${String(i + 1).padStart(2, "0")}.jpg`; return `<figure><a href="${s}"><img src="${s}" alt="Figura ${i + 1}: ${f[0]}" loading="lazy"></a><figcaption><b>Figura ${i + 1}. ${f[0]}</b><br>${f[1]}${VIVO[i] ? ` <a href="#mapa" data-vivo="${i}">Abrir el mapa interactivo</a>` : ""}</figcaption></figure>`; }).join("");
 let hechos = new Set(); try { hechos = new Set(JSON.parse(leer("pc19-pendientes-2", JSON.stringify(ART.listos)))); } catch {}
 const avance = () => { const n = ART.pendientes.filter(p => hechos.has(p[0])).length; $("avance").textContent = `${n} de ${ART.pendientes.length} listos.`; };
 $("pend").innerHTML = ART.pendientes.map(p => `<li><label><input type="checkbox" id="p-${p[0]}" ${hechos.has(p[0]) ? "checked" : ""}><span><b>${p[1]}</b><span>${p[2]}</span></span></label></li>`).join("");
