@@ -210,13 +210,13 @@ barras("excM", [["Muy baja", 1.8], ["Baja", 2.4], ["Media", 3.2], ["Alta", 3.6],
 barras("anioP2", [["2020", 66.4], ["2021", 31.2], ["2022", 1.8]], { dec: 1, suf: " %" });
 barras("anioR", [["2020 y 2021", .57], ["2021 y 2022", .5], ["2020 y 2022", .27]], { dec: 2 });
 // ---------- figuras y pendientes ----------
-const VIVO = { 5: [2, "boot"], 6: [2, "pc10"], 7: [2, "lisa"], 8: [2, "km"], 9: [2, "pc11"], 22: [3, "km"], 23: [2, "u"] };
+const VIVO = { 4: [2, "boot"], 5: [2, "pc10"], 6: [2, "lisa"], 7: [2, "km"], 8: [2, "pc11"], 22: [3, "km"], 23: [2, "u"] };
 $("figs").addEventListener("click", e => { const v = VIVO[e.target.dataset?.vivo]; if (!v) return; $("mapaK").value = mk = v[0]; $("capa").value = capa = v[1]; verK(); setTimeout(() => $("titG").scrollIntoView(), 60); });
 $("figs").innerHTML = ART.figuras.map((f, i) => { const s = `img/figuras/f${String(i + 1).padStart(2, "0")}.jpg`; return `<figure><a href="${s}"><img src="${s}" alt="Figura ${i + 1}: ${f[0]}" loading="lazy"></a><figcaption><b>Figura ${i + 1}. ${f[0]}</b><br>${f[1]}${VIVO[i] ? ` <a href="#mapa" data-vivo="${i}">Abrir el mapa interactivo</a>` : ""}</figcaption></figure>`; }).join("");
-let hechos = new Set(); try { hechos = new Set(JSON.parse(leer("pc19-pendientes-8", JSON.stringify(ART.listos)))); } catch {}
+let hechos = new Set(); try { hechos = new Set(JSON.parse(leer("pc19-pendientes-9", JSON.stringify(ART.listos)))); } catch {}
 const avance = () => { const n = ART.pendientes.filter(p => hechos.has(p[0])).length; $("avance").textContent = `${n} de ${ART.pendientes.length} listos.`; };
 $("pend").innerHTML = ART.pendientes.map(p => `<li><label><input type="checkbox" id="p-${p[0]}" ${hechos.has(p[0]) ? "checked" : ""}><span><b>${p[1]}</b><span>${p[2]}</span></span></label></li>`).join("");
-$("pend").onchange = e => { const k = e.target.id.slice(2); e.target.checked ? hechos.add(k) : hechos.delete(k); guardar("pc19-pendientes-8", JSON.stringify([...hechos])); avance(); }; avance();
+$("pend").onchange = e => { const k = e.target.id.slice(2); e.target.checked ? hechos.add(k) : hechos.delete(k); guardar("pc19-pendientes-9", JSON.stringify([...hechos])); avance(); }; avance();
 $("cambios").innerHTML = ART.cambios.map(c => `<li style="margin-bottom:10px">${c}</li>`).join("");
 $("sql").textContent = SQL; $("copiaSql").onclick = () => copiar(SQL, "sqlE");
 
